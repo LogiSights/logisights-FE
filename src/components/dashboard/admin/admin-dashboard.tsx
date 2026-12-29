@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { format } from "date-fns";
+import Link from "next/link";
+import { format, parseISO } from "date-fns";
 import {
   Area,
   AreaChart,
@@ -16,49 +16,33 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleSlash, XCircle } from "lucide-react";
+import { LoadState } from "@/components/shared/load-state";
 import { StatCard } from "@/components/shared/stat-card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
-import {
-  DetailSheet,
-  DetailField,
-  DetailFieldGrid,
-  DetailSection,
-} from "@/components/shared/detail-sheet";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
-import {
-  adminSummary,
-  adminUsers,
-  deliveryTrend,
-  statusBreakdown,
-  systemServices,
-  topCities,
-  type AdminUser,
-  type ServiceStatus,
-} from "@/lib/mock/admin";
-import type { Role } from "@/types/models";
+import { fillTrend, groupStatuses } from "@/lib/admin/stats";
+import { useApi } from "@/lib/api/use-api";
+import { CITY_LABELS } from "@/lib/labels";
+import type {
+  AdminParcelPage,
+  AdminSummary,
+  CityVolume,
+  ServiceHealth,
+  StatusCount,
+  TrendPoint,
+} from "@/types/models";
 
-const USER_ROLE_TABS: { label: string; value: Role | "ALL" }[] = [
-  { label: "All", value: "ALL" },
-  { label: "Sender", value: "SENDER" },
-  { label: "Driver", value: "DRIVER" },
-  { label: "Pickup", value: "PICKUP" },
-];
+const REFRESH_MS = 60_000;
+const TREND_DAYS = 30;
 
-const SERVICE_STYLES: Record<ServiceStatus, { label: string; className: string }> = {
-  operational: { label: "Operational", className: "bg-success/15 text-success border-success/30" },
-  degraded: { label: "Degraded", className: "bg-warning/15 text-warning border-warning/30" },
-  down: { label: "Down", className: "bg-destructive/15 text-destructive border-destructive/30" },
+const SERVICE_STATES = {
+  OPERATIONAL: { label: "Working", icon: CheckCircle2, color: "text-success" },
+  DEGRADED: { label: "Limited", icon: AlertTriangle, color: "text-warning" },
+  DOWN: { label: "Down", icon: XCircle, color: "text-destructive" },
+  NOT_CONFIGURED: { label: "Not set up", icon: CircleSlash, color: "text-muted-foreground" },
 };
 
-function ServiceIcon({ status }: { status: ServiceStatus }) {
-  if (status === "operational") return <CheckCircle2 size={16} className="text-success" aria-hidden="true" />;
-  if (status === "degraded") return <AlertTriangle size={16} className="text-warning" aria-hidden="true" />;
-  return <XCircle size={16} className="text-destructive" aria-hidden="true" />;
-}
+const shortDay = (day: unknown) => format(parseISO(String(day)), "d MMM");
 
 const CHART_TOOLTIP_STYLE = {
   background: "var(--popover)",
@@ -69,61 +53,49 @@ const CHART_TOOLTIP_STYLE = {
 };
 
 export function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState<Role | "ALL">("ALL");
-  const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
+  const summary = useApi<AdminSummary>("/admin/stats/summary", REFRESH_MS);
+  const trend = useApi<TrendPoint[]>(`/admin/stats/delivery-trend?days=${TREND_DAYS}`, REFRESH_MS);
+  const statuses = useApi<StatusCount[]>("/admin/stats/status-breakdown", REFRESH_MS);
+  const cities = useApi<CityVolume[]>("/admin/stats/top-cities", REFRESH_MS);
+  const health = useApi<ServiceHealth[]>("/admin/health", REFRESH_MS);
+  const waiting = useApi<AdminParcelPage>("/admin/parcels?needsDriver=true&size=1", REFRESH_MS);
 
-  const filteredUsers = useMemo(
-    () => (activeTab === "ALL" ? adminUsers : adminUsers.filter((user) => user.role === activeTab)),
-    [activeTab]
-  );
+  const parts = [summary, trend, statuses, cities, health];
+  if (!summary.data || !trend.data || !statuses.data || !cities.data || !health.data) {
+    return (
+      <LoadState
+        error={parts.find((part) => part.error)?.error}
+        onRetry={() => parts.forEach((part) => part.reload())}
+      />
+    );
+  }
 
-  const columns: DataTableColumn<AdminUser>[] = [
-    { key: "name", header: "Name", accessor: (row) => row.name },
-    { key: "email", header: "Email", accessor: (row) => row.email },
-    { key: "role", header: "Role", accessor: (row) => <Badge variant="outline">{row.role}</Badge> },
-    {
-      key: "status",
-      header: "Status",
-      accessor: (row) => (
-        <Badge
-          variant="outline"
-          className={
-            row.status === "Active"
-              ? "bg-success/15 text-success border-success/30"
-              : "bg-destructive/15 text-destructive border-destructive/30"
-          }
-        >
-          {row.status}
-        </Badge>
-      ),
-    },
-    {
-      key: "joined",
-      header: "Joined",
-      sortable: true,
-      sortValue: (row) => row.joined,
-      accessor: (row) => format(new Date(row.joined), "d MMM yyyy"),
-    },
-    {
-      key: "action",
-      header: "",
-      accessor: (row) => (
-        <Button size="sm" variant="outline" onClick={() => setSelectedUser(row)}>
-          Details
-        </Button>
-      ),
-    },
-  ];
+  const deliveryTrend = fillTrend(trend.data, TREND_DAYS);
+  const statusBreakdown = groupStatuses(statuses.data);
+  const topCities = cities.data.map(({ city, volume }) => ({ city: CITY_LABELS[city], volume }));
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-heading text-xl font-semibold">Admin dashboard</h1>
+      <h1 className="font-heading text-xl font-semibold">Overview</h1>
+
+      {waiting.data && waiting.data.total > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-warning/30 bg-warning/10 p-4 text-sm">
+          <span>
+            {waiting.data.total === 1
+              ? "1 paid parcel needs a driver."
+              : `${waiting.data.total} paid parcels need a driver.`}
+          </span>
+          <Button size="sm" nativeButton={false} render={<Link href="/admin/parcels" />}>
+            Assign drivers
+          </Button>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard stat={{ label: "Total users", value: adminSummary.totalUsers, icon: "Users" }} />
-        <StatCard stat={{ label: "Active drivers", value: adminSummary.activeDrivers, icon: "Truck" }} />
-        <StatCard stat={{ label: "Parcels today", value: adminSummary.parcelsToday, icon: "ClipboardList" }} />
-        <StatCard stat={{ label: "Revenue today (Ksh)", value: adminSummary.revenueToday, icon: "Wallet" }} />
+        <StatCard stat={{ label: "Total users", value: summary.data.totalUsers, icon: "Users" }} />
+        <StatCard stat={{ label: "Active drivers", value: summary.data.activeDrivers, icon: "Truck" }} />
+        <StatCard stat={{ label: "Parcels today", value: summary.data.parcelsToday, icon: "ClipboardList" }} />
+        <StatCard stat={{ label: "Revenue today (Ksh)", value: summary.data.revenueToday, icon: "Wallet" }} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -138,12 +110,13 @@ export function AdminDashboard() {
                 </linearGradient>
               </defs>
               <CartesianGrid vertical={false} stroke="var(--border)" />
-              <XAxis dataKey="day" tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
-              <YAxis tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
-              <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
+              <XAxis dataKey="day" tickFormatter={shortDay} minTickGap={24} tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
+              <YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
+              <Tooltip contentStyle={CHART_TOOLTIP_STYLE} labelFormatter={shortDay} />
               <Area
                 type="monotone"
                 dataKey="deliveries"
+                name="Deliveries"
                 stroke="var(--primary)"
                 strokeWidth={2}
                 fill="url(#deliveriesFill)"
@@ -160,26 +133,26 @@ export function AdminDashboard() {
               <Pie
                 data={statusBreakdown}
                 dataKey="value"
-                nameKey="status"
+                nameKey="label"
                 innerRadius={55}
                 outerRadius={80}
                 paddingAngle={2}
               >
                 {statusBreakdown.map((entry) => (
-                  <Cell key={entry.status} fill={entry.color} />
+                  <Cell key={entry.label} fill={entry.color} />
                 ))}
               </Pie>
             </PieChart>
           </ResponsiveContainer>
           <ul className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1 text-xs text-muted-foreground">
             {statusBreakdown.map((entry) => (
-              <li key={entry.status} className="flex items-center gap-1.5">
+              <li key={entry.label} className="flex items-center gap-1.5">
                 <span
                   className="size-2 rounded-full"
                   style={{ backgroundColor: entry.color }}
                   aria-hidden="true"
                 />
-                {entry.status}
+                {entry.label} ({entry.value})
               </li>
             ))}
           </ul>
@@ -188,14 +161,14 @@ export function AdminDashboard() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="rounded-[var(--radius-card)] border border-border bg-card p-4 lg:col-span-2">
-          <h2 className="mb-3 font-heading text-sm font-semibold">Top cities by volume</h2>
+          <h2 className="mb-3 font-heading text-sm font-semibold">Parcels by destination</h2>
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={topCities} margin={{ left: -20, right: 8, top: 8, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" />
               <XAxis dataKey="city" tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
-              <YAxis tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
+              <YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
               <Tooltip contentStyle={CHART_TOOLTIP_STYLE} cursor={{ fill: "var(--muted)" }} />
-              <Bar dataKey="volume" fill="var(--primary)" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="volume" name="Parcels" fill="var(--primary)" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -203,84 +176,23 @@ export function AdminDashboard() {
         <div className="rounded-[var(--radius-card)] border border-border bg-card p-4">
           <h2 className="mb-3 font-heading text-sm font-semibold">System health</h2>
           <ul className="flex flex-col gap-3">
-            {systemServices.map((service) => (
-              <li key={service.name} className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-sm">
-                  <ServiceIcon status={service.status} />
-                  {service.name}
-                </span>
-                <span
-                  className={cn(
-                    "rounded-full border px-2 py-0.5 text-xs font-medium",
-                    SERVICE_STYLES[service.status].className
-                  )}
-                >
-                  {SERVICE_STYLES[service.status].label}
-                </span>
-              </li>
-            ))}
+            {health.data.map(({ name, status, detail }) => {
+              const { label, icon: Icon, color } = SERVICE_STATES[status];
+              return (
+                <li key={name} className="flex items-start gap-2 text-sm">
+                  <Icon size={16} className={`mt-0.5 shrink-0 ${color}`} aria-hidden="true" />
+                  <span className="flex flex-col">
+                    {name}
+                    <span className="text-xs text-muted-foreground">
+                      {label}. {detail}.
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </div>
-
-      <div>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-heading text-sm font-semibold">Users</h2>
-          <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as Role | "ALL")}>
-            <TabsList>
-              {USER_ROLE_TABS.map((tab) => (
-                <TabsTrigger key={tab.value} value={tab.value}>
-                  {tab.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        </div>
-        <DataTable
-          columns={columns}
-          data={filteredUsers}
-          getRowId={(row) => row.id}
-          searchable
-          searchPlaceholder="Search by name or email"
-          searchAccessor={(row) => `${row.name} ${row.email}`}
-          emptyMessage="No users found."
-        />
-      </div>
-
-      <DetailSheet
-        open={selectedUser !== null}
-        onOpenChange={(open) => !open && setSelectedUser(null)}
-        title={selectedUser?.name}
-        description={selectedUser?.email}
-      >
-        {selectedUser && (
-          <>
-            <div className="flex items-center gap-2">
-              <Badge variant="outline">{selectedUser.role}</Badge>
-              <Badge
-                variant="outline"
-                className={
-                  selectedUser.status === "Active"
-                    ? "bg-success/15 text-success border-success/30"
-                    : "bg-destructive/15 text-destructive border-destructive/30"
-                }
-              >
-                {selectedUser.status}
-              </Badge>
-            </div>
-
-            <DetailSection title="Account">
-              <DetailFieldGrid>
-                <DetailField label="Email" value={selectedUser.email} />
-                <DetailField
-                  label="Joined"
-                  value={format(new Date(selectedUser.joined), "d MMM yyyy")}
-                />
-              </DetailFieldGrid>
-            </DetailSection>
-          </>
-        )}
-      </DetailSheet>
     </div>
   );
 }

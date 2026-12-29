@@ -1,0 +1,277 @@
+"use client";
+
+import { useState } from "react";
+import { format } from "date-fns";
+import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
+import { DetailField, DetailFieldGrid, DetailSection, DetailSheet } from "@/components/shared/detail-sheet";
+import { LoadState } from "@/components/shared/load-state";
+import { OptionsSelect } from "@/components/shared/options-select";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { useAction } from "@/hooks/use-action";
+import { api } from "@/lib/api/client";
+import { useApi } from "@/lib/api/use-api";
+import { CITY_LABELS, destinationOf, STATUS_LABELS } from "@/lib/labels";
+import { NEXT_STATUSES } from "@/lib/parcel-status";
+import type { AdminDriver, AdminParcel, AdminParcelPage, City, ParcelStatus } from "@/types/models";
+
+const REFRESH_MS = 30_000;
+const PAGE_SIZE = 25;
+const STATUS_FILTERS = { ALL: "All statuses", ...STATUS_LABELS };
+const CITY_FILTERS = { ALL: "All destinations", ...CITY_LABELS };
+
+function driverLabel({ name, available, openParcels }: AdminDriver) {
+  return `${name}, ${available ? "online" : "offline"}, ${openParcels} open`;
+}
+
+function AssignDriver({ item, onDone }: { item: AdminParcel; onDone: () => void }) {
+  const { data: drivers, error, reload } = useApi<AdminDriver[]>("/admin/drivers");
+  const { run, isBusy } = useAction();
+  const [driverId, setDriverId] = useState<string | null>(item.parcel.driverId);
+
+  if (!drivers) return <LoadState error={error} onRetry={reload} />;
+
+  const ranked = drivers.toSorted(
+    (a, b) => Number(b.available) - Number(a.available) || a.openParcels - b.openParcels
+  );
+
+  async function handleAssign() {
+    const driver = drivers?.find(({ id }) => id === driverId);
+    await run(
+      () => api(`/admin/parcels/${item.parcel.id}/assign-driver`, "PATCH", { driverId }),
+      `${item.parcel.trackingId} assigned to ${driver?.name}`
+    );
+    onDone();
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor="driver">Driver</Label>
+      <OptionsSelect
+        id="driver"
+        placeholder={drivers.length === 0 ? "No active drivers" : "Choose a driver"}
+        options={Object.fromEntries(ranked.map((driver) => [driver.id, driverLabel(driver)]))}
+        value={driverId}
+        onChange={setDriverId}
+      />
+      <Button
+        size="sm"
+        disabled={isBusy || !driverId || driverId === item.parcel.driverId}
+        onClick={handleAssign}
+      >
+        {item.parcel.driverId ? "Change driver" : "Assign driver"}
+      </Button>
+    </div>
+  );
+}
+
+function ChangeStatus({ item, onDone }: { item: AdminParcel; onDone: () => void }) {
+  const { run, isBusy } = useAction();
+  const [status, setStatus] = useState<ParcelStatus | null>(null);
+  const [note, setNote] = useState("");
+  const { parcel } = item;
+  const needsReason = status === "FAILED" && !note.trim();
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    await run(
+      () => api(`/admin/parcels/${parcel.id}/status`, "PATCH", { status, note: note.trim() || null }),
+      `${parcel.trackingId} updated`
+    );
+    onDone();
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+      <Label htmlFor="status">New status</Label>
+      <OptionsSelect
+        id="status"
+        placeholder="Choose a status"
+        options={Object.fromEntries(NEXT_STATUSES[parcel.status].map((next) => [next, STATUS_LABELS[next]]))}
+        value={status}
+        onChange={(value) => setStatus(value as ParcelStatus)}
+      />
+      <Label htmlFor="note">{status === "FAILED" ? "Reason" : "Note (optional)"}</Label>
+      <Input id="note" value={note} onChange={(event) => setNote(event.target.value)} />
+      <Button type="submit" size="sm" variant="outline" disabled={isBusy || !status || needsReason}>
+        Update status
+      </Button>
+    </form>
+  );
+}
+
+export function AdminParcels() {
+  const [status, setStatus] = useState<ParcelStatus | "ALL">("ALL");
+  const [city, setCity] = useState<City | "ALL">("ALL");
+  const [needsDriver, setNeedsDriver] = useState(false);
+  const [page, setPage] = useState(0);
+  const [selected, setSelected] = useState<AdminParcel | null>(null);
+
+  const query = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE) });
+  // Every parcel that needs a driver is pending, so the two filters never combine.
+  if (needsDriver) query.set("needsDriver", "true");
+  else if (status !== "ALL") query.set("status", status);
+  if (city !== "ALL") query.set("city", city);
+  const { data, error, reload } = useApi<AdminParcelPage>(`/admin/parcels?${query}`, REFRESH_MS);
+
+  const lastPage = data ? Math.max(0, Math.ceil(data.total / PAGE_SIZE) - 1) : 0;
+  const current = data?.items.find(({ parcel }) => parcel.id === selected?.parcel.id) ?? selected;
+
+  /** Closes the sheet too, because a changed parcel can drop out of the filtered list. */
+  function handleChanged() {
+    reload();
+    setSelected(null);
+  }
+
+  const columns: DataTableColumn<AdminParcel>[] = [
+    { key: "trackingId", header: "Tracking ID", accessor: ({ parcel }) => parcel.trackingId },
+    {
+      key: "route",
+      header: "Route",
+      accessor: ({ parcel }) => `${CITY_LABELS[parcel.originCity]} to ${CITY_LABELS[parcel.city]}`,
+    },
+    { key: "sender", header: "Sender", accessor: (row) => row.senderName ?? "-" },
+    { key: "driver", header: "Driver", accessor: (row) => row.driverName ?? "-" },
+    { key: "paid", header: "Payment", accessor: ({ parcel }) => (parcel.paid ? "Paid" : "Not paid") },
+    { key: "status", header: "Status", accessor: ({ parcel }) => <StatusBadge status={parcel.status} /> },
+    {
+      key: "action",
+      header: "",
+      accessor: (row) => {
+        const canAssign = row.parcel.paid && row.parcel.status === "PENDING" && !row.parcel.driverId;
+        return (
+          <Button size="sm" variant={canAssign ? "default" : "outline"} onClick={() => setSelected(row)}>
+            {canAssign ? "Assign" : "Details"}
+          </Button>
+        );
+      },
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="font-heading text-xl font-semibold">Parcels</h1>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <OptionsSelect
+          label="Filter by status"
+          className="w-full sm:w-44"
+          options={STATUS_FILTERS}
+          value={needsDriver ? "PENDING" : status}
+          onChange={(value) => {
+            setStatus(value);
+            setNeedsDriver(false);
+            setPage(0);
+          }}
+        />
+        <OptionsSelect
+          label="Filter by destination"
+          className="w-full sm:w-44"
+          options={CITY_FILTERS}
+          value={city}
+          onChange={(value) => {
+            setCity(value);
+            setPage(0);
+          }}
+        />
+        <div className="flex items-center gap-2">
+          <Switch
+            id="needsDriver"
+            checked={needsDriver}
+            onCheckedChange={(checked) => {
+              setNeedsDriver(checked);
+              setPage(0);
+            }}
+          />
+          <Label htmlFor="needsDriver">Needs a driver</Label>
+        </div>
+      </div>
+
+      {!data ? (
+        <LoadState error={error} onRetry={reload} />
+      ) : (
+        <>
+          <DataTable
+            columns={columns}
+            data={data.items}
+            getRowId={({ parcel }) => parcel.id}
+            emptyMessage={needsDriver ? "Every paid parcel has a driver." : "No parcels match your filters."}
+          />
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
+            <span>
+              {data.total} {data.total === 1 ? "parcel" : "parcels"}
+            </span>
+            {lastPage > 0 && (
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage(page - 1)}>
+                  Previous
+                </Button>
+                Page {page + 1} of {lastPage + 1}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={page >= lastPage}
+                  onClick={() => setPage(page + 1)}
+                >
+                  Next
+                </Button>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      <DetailSheet
+        open={current !== null}
+        onOpenChange={(open) => !open && setSelected(null)}
+        title={current?.parcel.trackingId}
+        description="Parcel details"
+      >
+        {current && (
+          <>
+            <div className="flex items-center justify-between">
+              <StatusBadge status={current.parcel.status} />
+              <span className="text-xs text-muted-foreground">{current.parcel.paid ? "Paid" : "Not paid"}</span>
+            </div>
+            <DetailSection title="Shipment">
+              <DetailFieldGrid>
+                <DetailField label="From" value={CITY_LABELS[current.parcel.originCity]} />
+                <DetailField label="To" value={destinationOf(current.parcel)} />
+                <DetailField label="Sender" value={current.senderName ?? "-"} />
+                <DetailField label="Recipient" value={current.parcel.recipientName} />
+                <DetailField label="Recipient phone" value={current.parcel.recipientPhone} />
+                <DetailField label="Weight" value={`${current.parcel.weightKg} kg`} />
+                <DetailField label="Cost" value={`Ksh ${current.parcel.costKes.toLocaleString()}`} />
+                <DetailField
+                  label="Booked"
+                  value={format(new Date(current.parcel.createdAt), "d MMM yyyy, HH:mm")}
+                />
+              </DetailFieldGrid>
+            </DetailSection>
+            <DetailSection title="Dispatch">
+              {current.parcel.status !== "PENDING" ? (
+                <DetailField label="Driver" value={current.driverName ?? "-"} />
+              ) : current.parcel.paid ? (
+                <AssignDriver key={current.parcel.id} item={current} onDone={handleChanged} />
+              ) : (
+                <p className="text-sm text-muted-foreground">A driver can be assigned once it is paid.</p>
+              )}
+            </DetailSection>
+            {NEXT_STATUSES[current.parcel.status].length > 0 && (
+              <DetailSection title="Correct the status">
+                <ChangeStatus
+                  key={`${current.parcel.id}-${current.parcel.status}`}
+                  item={current}
+                  onDone={handleChanged}
+                />
+              </DetailSection>
+            )}
+          </>
+        )}
+      </DetailSheet>
+    </div>
+  );
+}
