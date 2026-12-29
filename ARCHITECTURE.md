@@ -28,7 +28,7 @@ flowchart TD
     AuthCtx --> Session
     AuthCtx --> Proxy
 
-    Sender --> Mock
+    Sender --> Proxy
     Driver --> Mock
     Pickup --> Mock
     Admin --> Mock
@@ -51,8 +51,13 @@ The browser never talks to `logisights-be` directly and never sees the token.
 
 ## What is still mocked
 
-- **Dashboard data comes from `src/lib/mock/*`**, static arrays shaped to match `src/types/models.ts`. Each will be replaced with calls through `src/lib/api/client.ts`.
-- **Parcel pricing** (`src/lib/sender/schemas.ts`) is computed in the browser for the booking preview. The API's `PricingService` decides the real price.
+- **The driver, pickup and admin dashboards read `src/lib/mock/*`**, static arrays shaped to match `src/types/models.ts`. Each will be replaced with calls through `src/lib/api/client.ts`.
+
+## Booking and payment
+
+- **Loading data:** `useApi` (`src/lib/api/use-api.ts`) loads a path, can refresh it while the page is visible, and keeps the last good data when a refresh fails.
+- **Price:** the booking preview is an estimate from `src/lib/sender/schemas.ts`. The API's `PricingService` decides the real price, which is shown before payment.
+- **Payment comes after booking.** The parcel is saved first, so a declined or abandoned payment can be retried from the dashboard. The app sends the M-Pesa prompt, then checks for the result every two seconds for 90 seconds. No answer in that time is shown as unknown, not failed.
 
 ## Roles
 
