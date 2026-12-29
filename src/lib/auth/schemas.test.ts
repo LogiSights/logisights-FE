@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loginSchema, registerSchema } from "./schemas";
+import { loginSchema, registerSchema, resetPasswordSchema } from "./schemas";
 
 describe("loginSchema", () => {
   it("accepts a valid login", () => {
@@ -12,8 +12,8 @@ describe("loginSchema", () => {
     expect(result.success).toBe(false);
   });
 
-  it("rejects a short password", () => {
-    const result = loginSchema.safeParse({ email: "jane@example.com", password: "short" });
+  it("rejects an empty password", () => {
+    const result = loginSchema.safeParse({ email: "jane@example.com", password: "" });
     expect(result.success).toBe(false);
   });
 });
@@ -40,8 +40,23 @@ describe("registerSchema", () => {
     }
   });
 
+  it("rejects a short password and a phone number M-Pesa cannot use", () => {
+    expect(registerSchema.safeParse({ ...base, password: "short", confirmPassword: "short" }).success).toBe(false);
+    expect(registerSchema.safeParse({ ...base, phone: "12345678" }).success).toBe(false);
+  });
+
   it("rejects an admin role", () => {
     const result = registerSchema.safeParse({ ...base, role: "ADMIN" });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("resetPasswordSchema", () => {
+  it("needs a long enough password entered twice", () => {
+    const check = (password: string, confirmPassword: string) =>
+      resetPasswordSchema.safeParse({ password, confirmPassword }).success;
+    expect(check("password123", "password123")).toBe(true);
+    expect(check("password123", "password124")).toBe(false);
+    expect(check("short", "short")).toBe(false);
   });
 });

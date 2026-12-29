@@ -9,13 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RolePicker } from "./role-picker";
+import { errorMessage } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-context";
 import { homeForRole } from "@/lib/auth/roles";
 import { registerSchema, type RegisterValues } from "@/lib/auth/schemas";
 
 export function RegisterForm() {
   const router = useRouter();
-  const { login } = useAuth();
+  const { register: createAccount } = useAuth();
 
   const {
     register,
@@ -36,11 +37,11 @@ export function RegisterForm() {
 
   async function onSubmit(values: RegisterValues) {
     try {
-      const user = await login(values.email, values.role);
-      toast.success("Registration successful!");
+      const user = await createAccount(values);
+      toast.success("Account created. Check your email to confirm your address.");
       router.push(homeForRole(user.role));
-    } catch {
-      toast.error("Registration failed.");
+    } catch (error) {
+      toast.error(errorMessage(error));
     }
   }
 

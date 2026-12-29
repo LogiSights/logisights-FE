@@ -17,10 +17,15 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for how this frontend fits together with 
 
 ## Getting started
 
+Start [logisights-be](https://github.com/LogiSights/logisights-be) first, then:
+
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
+
+`API_BASE_URL` in `.env.local` says where the API runs. With the API in dev mode, the quick login buttons on the login page sign in as its seeded users. They are not part of production builds.
 
 Open [http://localhost:3000](http://localhost:3000) to view the app.
 
@@ -35,8 +40,10 @@ src/
     landing/      landing page sections
     dashboard/    role-specific dashboard widgets
   lib/
-    auth/         auth context, role/route mapping, storage
+    api/          browser API client
+    auth/         auth context, form schemas, role/route mapping
     mock/         seed data for parcels, users, and stats
+    server/       session cookie and API proxy helpers
     utils.ts
   types/          shared domain models
   hooks/          theme, media query, reduced-motion hooks
@@ -66,7 +73,7 @@ npm run test:coverage       # run tests with the coverage gate
 
 ## Testing
 
-Unit tests (Vitest + React Testing Library) live alongside the code they cover in `src/lib/**/*.test.ts(x)`. The coverage gate targets `src/lib/**` (the schemas, auth context, storage, and tracking/pricing logic), not presentational components or routes, since that is where the business rules live. Current gate: 90% statements/lines/functions, 85% branches.
+Unit tests (Vitest + React Testing Library) live alongside the code they cover in `src/lib/**/*.test.ts(x)`. The coverage gate targets `src/lib/**` (the schemas, auth context, API client, and tracking/pricing logic), not presentational components or routes, since that is where the business rules live. Current gate: 90% statements/lines/functions, 85% branches.
 
 ## CI
 

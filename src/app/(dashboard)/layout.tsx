@@ -4,26 +4,40 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
-import { roleForPath } from "@/lib/auth/roles";
+import { homeForRole, roleForPath } from "@/lib/auth/roles";
+import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/shared/navbar";
 import { SidebarNav } from "@/components/shared/sidebar-nav";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, isHydrated } = useAuth();
+  const { user, isHydrated, isUnreachable, retry } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const requiredRole = roleForPath(pathname);
 
   useEffect(() => {
-    if (!isHydrated) return;
+    if (!isHydrated || isUnreachable) return;
     if (!user) {
       router.replace(`/login?returnUrl=${encodeURIComponent(pathname)}`);
       return;
     }
     if (requiredRole && user.role !== requiredRole) {
-      router.replace("/");
+      router.replace(homeForRole(user.role));
     }
-  }, [isHydrated, user, requiredRole, pathname, router]);
+  }, [isHydrated, isUnreachable, user, requiredRole, pathname, router]);
+
+  if (isUnreachable) {
+    return (
+      <div role="alert" className="flex min-h-screen flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+        <p className="text-sm text-muted-foreground">
+          LogiSight is not reachable right now. You are still signed in.
+        </p>
+        <Button variant="outline" onClick={retry}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
 
   if (!isHydrated || !user || (requiredRole && user.role !== requiredRole)) {
     return (

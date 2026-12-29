@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Menu, Moon, Sun, LogOut, Repeat } from "lucide-react";
+import { Menu, Moon, Sun, LogOut } from "lucide-react";
+import { toast } from "sonner";
+import { errorMessage } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -23,14 +25,20 @@ import { useTheme } from "@/hooks/use-theme";
 import { SidebarNav } from "./sidebar-nav";
 import type { Role } from "@/types/models";
 
-const ROLES: Role[] = ["SENDER", "DRIVER", "PICKUP", "ADMIN"];
-
 export function Navbar({ role }: { role: Role }) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { user, logout, switchRole } = useAuth();
+  const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
 
-  const initials = (user?.name ?? "Demo User")
+  async function handleLogout() {
+    try {
+      await logout();
+    } catch (error) {
+      toast.error(errorMessage(error));
+    }
+  }
+
+  const initials = (user?.name ?? "")
     .split(" ")
     .map((part) => part[0])
     .join("")
@@ -80,25 +88,15 @@ export function Navbar({ role }: { role: Role }) {
                   <AvatarFallback className="text-xs">{initials}</AvatarFallback>
                 </Avatar>
                 <span className="hidden text-sm font-medium sm:inline">
-                  {user?.name ?? "Demo User"}
+                  {user?.name}
                 </span>
               </Button>
             }
           />
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>{user?.email ?? "demo@logisight.co.ke"}</DropdownMenuLabel>
+            <DropdownMenuLabel>{user?.email}</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-              Switch role (demo)
-            </DropdownMenuLabel>
-            {ROLES.map((r) => (
-              <DropdownMenuItem key={r} onClick={() => switchRole(r)}>
-                <Repeat size={14} aria-hidden="true" />
-                {r.charAt(0) + r.slice(1).toLowerCase()}
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={logout}>
+            <DropdownMenuItem onClick={handleLogout}>
               <LogOut size={14} aria-hidden="true" />
               Log out
             </DropdownMenuItem>

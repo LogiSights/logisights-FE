@@ -4,8 +4,12 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  phone: string | null;
   role: Role;
-  avatar?: string;
+  status: "ACTIVE" | "SUSPENDED";
+  avatarUrl: string | null;
+  emailVerified: boolean;
+  createdAt: string;
 }
 
 export type ParcelStatus = "PENDING" | "IN_TRANSIT" | "DELIVERED" | "FAILED";
