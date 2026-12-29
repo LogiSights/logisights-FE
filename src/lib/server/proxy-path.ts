@@ -5,6 +5,7 @@ const ALLOWED = [
   /^pickup(\/|$)/,
   /^pickup-points$/,
   /^driver\//,
+  /^notifications(\/|$)/,
   /^admin\//,
   /^public\/track\/[^/]+$/,
   /^payments\/mpesa\/(?!callback(\/|$))/,
