@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { BackLink, type BackTo } from "@/components/look/back-link";
 import { MapCredit, RouteMap } from "@/components/look/route-map";
 import { WHOLE_NETWORK, type ParcelRoute } from "@/lib/sender/tracking";
 import { cn } from "@/lib/utils";
@@ -8,10 +9,12 @@ import { cn } from "@/lib/utils";
 export function TrackingShell({
   route = WHOLE_NETWORK,
   reference,
+  back,
   children,
 }: {
   route?: ParcelRoute;
   reference?: string;
+  back: BackTo;
   children: ReactNode;
 }) {
   const map = "absolute inset-0";
@@ -34,7 +37,7 @@ export function TrackingShell({
         <div className="absolute inset-x-5 top-5 flex items-baseline justify-between gap-4 lg:inset-x-10 lg:top-8">
           <Link
             href="/"
-            className="rounded-md font-heading text-[22px] font-extrabold tracking-tight outline-offset-4 focus-visible:outline-3 focus-visible:outline-white lg:text-[25px]"
+            className="rounded-md font-heading text-[19px] font-extrabold tracking-tight outline-offset-4 focus-visible:outline-3 focus-visible:outline-white lg:text-[20px]"
           >
             LogiSight
           </Link>
@@ -43,7 +46,10 @@ export function TrackingShell({
         <MapCredit className="absolute bottom-2 left-2.5 lg:bottom-4 lg:left-10" />
       </div>
       <main className="flex flex-1 justify-center px-5 py-6 lg:items-center lg:px-10 lg:py-12">
-        <div className="flex w-full max-w-[460px] flex-col gap-5">{children}</div>
+        <div className="flex w-full max-w-[460px] flex-col gap-5">
+          <BackLink {...back} />
+          {children}
+        </div>
       </main>
     </div>
   );

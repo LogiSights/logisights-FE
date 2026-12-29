@@ -52,16 +52,16 @@ function AccountMenu({ user }: { user: User }) {
       <DropdownMenuContent align="end" sideOffset={14} className="w-64 rounded-[16px] p-1.5">
         <div className="flex flex-col px-3 py-2">
           <span className="text-base font-bold">{user.name}</span>
-          <span className="text-[15px] break-words text-muted-foreground">
+          <span className="text-sm break-words text-muted-foreground">
             {ROLE_LABELS[user.role]}, {user.email}
           </span>
         </div>
         <DropdownMenuSeparator />
-        <DropdownMenuItem className="gap-2.5 px-3 py-2.5 text-[15px]" onClick={toggleTheme}>
+        <DropdownMenuItem className="gap-2.5 px-3 py-2.5 text-sm" onClick={toggleTheme}>
           {isDark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
           {isDark ? "Light theme" : "Dark theme"}
         </DropdownMenuItem>
-        <DropdownMenuItem className="gap-2.5 px-3 py-2.5 text-[15px]" onClick={handleLogout}>
+        <DropdownMenuItem className="gap-2.5 px-3 py-2.5 text-sm" onClick={handleLogout}>
           <LogOut aria-hidden="true" />
           Sign out
         </DropdownMenuItem>
@@ -80,7 +80,7 @@ export function AppHeader({ user }: { user: User }) {
       <div className="flex flex-wrap items-center gap-x-8 px-4 sm:px-7">
         <Link
           href={homeForRole(user.role)}
-          className={cn("rounded-md font-heading text-2xl font-extrabold tracking-tight", FOCUS)}
+          className={cn("rounded-md font-heading text-xl font-extrabold tracking-tight", FOCUS)}
         >
           LogiSight
         </Link>

@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Figtree, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Manrope } from "next/font/google";
 import { AuthProvider } from "@/lib/auth/auth-context";
 import { Messages } from "@/components/shared/messages";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
-const heading = Bricolage_Grotesque({ variable: "--font-heading", subsets: ["latin"] });
-
-const body = Figtree({ variable: "--font-body", subsets: ["latin"] });
+const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
 
 const mono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -23,10 +21,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${heading.variable} ${body.variable} ${mono.variable} h-full antialiased`}
+      className={`${manrope.variable} ${mono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col bg-background text-foreground">
+      <body className="min-h-full flex flex-col bg-background text-[15px] text-foreground">
         <AuthProvider>
           <TooltipProvider>{children}</TooltipProvider>
         </AuthProvider>

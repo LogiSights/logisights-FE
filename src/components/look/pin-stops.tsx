@@ -31,7 +31,7 @@ export function PinStops({ digits, tone }: { digits: string; tone: PinTone }) {
         <span
           key={index}
           className={cn(
-            "relative flex size-12.5 items-center justify-center rounded-full border-4 border-[#5B9A84] bg-[#0D4F3E] font-heading text-[28px] font-extrabold transition-colors",
+            "relative flex size-12.5 items-center justify-center rounded-full border-4 border-[#5B9A84] bg-[#0D4F3E] font-heading text-[23px] font-extrabold transition-colors",
             index < digits.length && FILLED[tone],
             tone === "typing" && index === digits.length && "border-white"
           )}

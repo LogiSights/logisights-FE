@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
+import { withReturnUrl } from "@/lib/auth/return-url";
 import { homeForRole, roleForPath } from "@/lib/auth/roles";
 import { Button } from "@/components/ui/button";
 import { AppHeader } from "@/components/shared/app-header";
@@ -17,7 +18,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     if (!isHydrated || isUnreachable) return;
     if (!user) {
-      router.replace(`/login?returnUrl=${encodeURIComponent(pathname)}`);
+      router.replace(withReturnUrl("/login", pathname + window.location.search));
       return;
     }
     if (requiredRole && user.role !== requiredRole) {

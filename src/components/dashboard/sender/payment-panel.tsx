@@ -58,8 +58,8 @@ export function PaymentPanel({ parcel, onPaid }: { parcel: Parcel; onPaid: () =>
       className="flex flex-col gap-3 rounded-[var(--radius-element)] border border-border bg-muted/40 p-4"
     >
       <div className="flex items-center justify-between">
-        <span className="text-[15px] text-muted-foreground">To pay</span>
-        <span className="font-heading text-lg font-semibold">Ksh {parcel.costKes.toLocaleString()}</span>
+        <span className="text-sm text-muted-foreground">To pay</span>
+        <span className="font-heading text-base font-semibold">Ksh {parcel.costKes.toLocaleString()}</span>
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="mpesaPhone">M-Pesa number</Label>

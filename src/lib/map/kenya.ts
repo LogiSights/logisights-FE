@@ -27,14 +27,22 @@ export interface Padding {
 
 const even = (size: number): Padding => ({ top: size, right: size, bottom: size, left: size });
 
-/** The roads between two cities, in either direction. Kisumu to Mombasa goes through Nairobi. */
-export function roadsBetween(from: City, to: City): string[] {
-  if (from === to) return [];
-  const cities = [from, to];
-  const roads: string[] = [];
-  if (cities.includes("KISUMU")) roads.push(KISUMU_TO_NAIROBI);
-  if (cities.includes("MOMBASA")) roads.push(NAIROBI_TO_MOMBASA);
-  return roads;
+const reversed = (path: string) =>
+  `M${path
+    .slice(1)
+    .split(" ")
+    .reduce<string[]>((points, value, index, all) => (index % 2 ? points : [`${value} ${all[index + 1]}`, ...points]), [])
+    .join(" ")}`;
+
+/** The road from one city to another, drawn in the direction of travel. Null within one city. */
+export function roadBetween(from: City, to: City): string | null {
+  const eastward: Partial<Record<`${City}-${City}`, string>> = {
+    "KISUMU-NAIROBI": KISUMU_TO_NAIROBI,
+    "NAIROBI-MOMBASA": NAIROBI_TO_MOMBASA,
+    "KISUMU-MOMBASA": `${KISUMU_TO_NAIROBI} ${NAIROBI_TO_MOMBASA.slice(1)}`,
+  };
+  const back = eastward[`${to}-${from}`];
+  return eastward[`${from}-${to}`] ?? (back ? reversed(back) : null);
 }
 
 /** The part of the map that shows both cities. One city on its own gets its surroundings. */

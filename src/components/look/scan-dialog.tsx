@@ -134,7 +134,7 @@ export function ScanDialog({
       <DialogContent
         className={cn(LOOK_CLASS, "max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[22px] bg-card p-5 text-base")}
       >
-        <DialogTitle className="pr-10 text-[28px] font-extrabold tracking-tight">Scan a parcel</DialogTitle>
+        <DialogTitle className="pr-10 text-[23px] font-extrabold tracking-tight">Scan a parcel</DialogTitle>
         <ScanForm onFound={onFound} />
       </DialogContent>
     </Dialog>

@@ -118,7 +118,7 @@ export function PickupDashboard() {
         <MapHero route={WHOLE_NETWORK}>
           <HeroCard>
             <HeroTitle>You have no pickup point yet</HeroTitle>
-            <p className="text-[17px] leading-snug">Ask an admin to add you to one.</p>
+            <p className="text-[15px] leading-snug">Ask an admin to add you to one.</p>
           </HeroCard>
         </MapHero>
       ) : (
@@ -190,13 +190,13 @@ export function PickupDashboard() {
                 />
               </div>
               <div className="flex flex-col gap-3 self-start rounded-[var(--radius-card)] bg-card p-4">
-                <h2 className="font-heading text-lg font-bold">Recent activity</h2>
+                <h2 className="font-heading text-base font-bold">Recent activity</h2>
                 {activity.data?.length === 0 && (
-                  <p className="text-[15px] text-muted-foreground">Nothing yet.</p>
+                  <p className="text-sm text-muted-foreground">Nothing yet.</p>
                 )}
                 <ul className="flex flex-col gap-3">
                   {activity.data?.map((event) => (
-                    <li key={event.id} className="flex items-start gap-2.5 text-[15px]">
+                    <li key={event.id} className="flex items-start gap-2.5 text-sm">
                       <span
                         className={cn(
                           "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full",

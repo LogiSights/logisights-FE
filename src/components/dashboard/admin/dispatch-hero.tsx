@@ -67,7 +67,7 @@ export function DispatchHero() {
                     parcel === selected ? "bg-accent text-accent-foreground ring-2 ring-secondary" : "hover:bg-muted"
                   )}
                 >
-                  <span className="font-heading text-lg leading-tight font-bold">{routeName(parcel)}</span>
+                  <span className="font-heading text-base leading-tight font-bold">{routeName(parcel)}</span>
                   <span className="flex justify-between gap-2 text-sm opacity-80">
                     <span>
                       {parcel.weightKg} kg {PARCEL_TYPE_LABELS[parcel.parcelType].toLowerCase()}
@@ -81,7 +81,7 @@ export function DispatchHero() {
         )}
         {drivers && (
           <div className="flex flex-col gap-1.5 border-t-2 border-muted pt-4">
-            <h2 className="text-lg font-bold">
+            <h2 className="text-base font-bold">
               {online.length === 0 ? "No drivers are online" : `Drivers online (${online.length})`}
             </h2>
             <ul className="flex flex-col gap-1.5">
@@ -100,11 +100,11 @@ export function DispatchHero() {
 
       {selected && (
         <HeroCard className="lg:w-[390px] lg:self-end">
-          <div className="flex justify-between gap-3 text-[15px] text-muted-foreground">
+          <div className="flex justify-between gap-3 text-sm text-muted-foreground">
             <span className="font-bold">{selected.trackingId}</span>
             <span>{selected.weightKg} kg</span>
           </div>
-          <h2 className="text-[25px] leading-tight font-extrabold tracking-tight">{routeName(selected)}</h2>
+          <h2 className="text-[20px] leading-tight font-extrabold tracking-tight">{routeName(selected)}</h2>
           <p className="text-muted-foreground">
             For {selected.recipientName}, {destinationOf(selected)}.
             {drivers && !best && ` No driver in ${CITY_LABELS[selected.originCity]} is online.`}

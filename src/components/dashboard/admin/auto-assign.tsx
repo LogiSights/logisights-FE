@@ -27,7 +27,7 @@ export function AutoAssign() {
 
   return (
     <section className="flex items-start justify-between gap-4 rounded-[var(--radius-card)] bg-card p-4">
-      <div className="flex flex-col gap-1 text-[15px]">
+      <div className="flex flex-col gap-1 text-sm">
         <Label htmlFor="autoAssign" className="font-heading font-semibold">
           Assign drivers automatically
         </Label>

@@ -34,13 +34,13 @@ export function ParcelLabel({ trackingId }: { trackingId: string }) {
         >
           <ArrowLeft size={16} aria-hidden="true" />
         </Button>
-        <h1 className="font-heading text-[32px] leading-tight font-extrabold tracking-tight">Label for {parcel.trackingId}</h1>
+        <h1 className="font-heading text-[25px] leading-tight font-extrabold tracking-tight">Label for {parcel.trackingId}</h1>
       </div>
 
       <Look className="min-h-0 flex-none items-start gap-5 bg-transparent">
         <article className="w-full max-w-[420px] break-inside-avoid overflow-hidden rounded-[22px] border-2 border-foreground bg-white text-black print:rounded-none">
           <header className="flex items-baseline justify-between border-b-2 border-foreground px-5 py-3">
-            <span className="font-heading text-xl font-extrabold tracking-tight">LogiSight</span>
+            <span className="font-heading text-lg font-extrabold tracking-tight">LogiSight</span>
             <span className="font-bold">
               {PARCEL_TYPE_LABELS[parcel.parcelType]}, {parcel.weightKg} kg
             </span>
@@ -51,20 +51,20 @@ export function ParcelLabel({ trackingId }: { trackingId: string }) {
               label={`QR code that opens tracking for ${parcel.trackingId}`}
               className="w-full max-w-64 print:max-w-40"
             />
-            <p className="font-heading text-[34px] font-extrabold print:text-[28px] tracking-tight">{parcel.trackingId}</p>
+            <p className="font-heading text-[26px] font-extrabold print:text-[23px] tracking-tight">{parcel.trackingId}</p>
           </div>
           <dl className="grid grid-cols-2 border-t-2 border-foreground">
             <div className="border-r-2 border-foreground px-5 py-3">
-              <dt className="text-[15px]">From</dt>
-              <dd className="font-heading text-2xl font-extrabold">{CITY_LABELS[parcel.originCity]}</dd>
+              <dt className="text-sm">From</dt>
+              <dd className="font-heading text-xl font-extrabold">{CITY_LABELS[parcel.originCity]}</dd>
             </div>
             <div className="px-5 py-3">
-              <dt className="text-[15px]">To</dt>
-              <dd className="font-heading text-2xl font-extrabold">{CITY_LABELS[parcel.city]}</dd>
+              <dt className="text-sm">To</dt>
+              <dd className="font-heading text-xl font-extrabold">{CITY_LABELS[parcel.city]}</dd>
             </div>
             <div className="col-span-2 border-t-2 border-foreground px-5 py-3">
-              <dt className="text-[15px]">{parcel.pickupPointId ? "Pickup point, for" : "Deliver to"}</dt>
-              <dd className="text-lg leading-snug">
+              <dt className="text-sm">{parcel.pickupPointId ? "Pickup point, for" : "Deliver to"}</dt>
+              <dd className="text-base leading-snug">
                 <span className="font-bold">{parcel.recipientName}</span>
                 <br />
                 {destinationOf(parcel)}

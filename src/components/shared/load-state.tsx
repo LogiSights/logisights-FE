@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 export function LoadState({ error, onRetry }: { error?: string; onRetry: () => void }) {
   if (!error) {
     return (
-      <div role="status" className="flex items-center justify-center gap-2 p-8 text-[15px] text-muted-foreground">
+      <div role="status" className="flex items-center justify-center gap-2 p-8 text-sm text-muted-foreground">
         <Loader2 size={16} className="animate-spin" aria-hidden="true" />
         Loading
       </div>
@@ -14,7 +14,7 @@ export function LoadState({ error, onRetry }: { error?: string; onRetry: () => v
   return (
     <div
       role="alert"
-      className="flex flex-col items-center gap-3 rounded-[var(--radius-card)] bg-card p-6 text-center text-[15px] text-muted-foreground"
+      className="flex flex-col items-center gap-3 rounded-[var(--radius-card)] bg-card p-6 text-center text-sm text-muted-foreground"
     >
       {error}
       <Button size="sm" variant="outline" onClick={onRetry}>

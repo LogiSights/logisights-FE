@@ -163,7 +163,7 @@ export function DriverDashboard() {
                         ? `Collect in ${CITY_LABELS[current.originCity]}`
                         : destinationOf(current)}
                     </HeroTitle>
-                    <p className="text-[17px] text-muted-foreground">
+                    <p className="text-[15px] text-muted-foreground">
                       {current.status === "PENDING" && `To ${destinationOf(current)}. `}
                       For {current.recipientName}, {PARCEL_TYPE_LABELS[current.parcelType].toLowerCase()},{" "}
                       {current.weightKg} kg
@@ -183,7 +183,7 @@ export function DriverDashboard() {
               ) : (
                 <>
                   <HeroTitle>No parcels to move right now</HeroTitle>
-                  <p className="text-[17px] leading-snug text-pretty">
+                  <p className="text-[15px] leading-snug text-pretty">
                     {user?.baseCity
                       ? `While you are online, new ones from ${CITY_LABELS[user.baseCity]} come to you.`
                       : "Ask an admin to set your city, so new ones come to you automatically."}
@@ -204,7 +204,7 @@ export function DriverDashboard() {
 
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-2xl font-extrabold tracking-tight">
+              <h2 className="text-xl font-extrabold tracking-tight">
                 {later.length > 0 ? "Your other parcels" : "Got a parcel in your hand?"}
               </h2>
               <Button variant="outline" onClick={() => setIsScanning(true)}>

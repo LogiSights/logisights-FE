@@ -1,3 +1,5 @@
+import { RollingNumber } from "@/components/look/rolling-number";
+
 /** Key figures side by side, in one strip. */
 export function Stats({ items }: { items: { label: string; value: number }[] }) {
   return (
@@ -5,8 +7,8 @@ export function Stats({ items }: { items: { label: string; value: number }[] }) 
       {items.map(({ label, value }) => (
         <div key={label} className="flex flex-col-reverse">
           <dt className="text-muted-foreground">{label}</dt>
-          <dd className="font-heading text-[34px] leading-tight font-extrabold tracking-tight tabular-nums">
-            {value.toLocaleString()}
+          <dd className="font-heading text-[26px] leading-tight font-extrabold tracking-tight tabular-nums">
+            <RollingNumber value={value} startAt={0} />
           </dd>
         </div>
       ))}

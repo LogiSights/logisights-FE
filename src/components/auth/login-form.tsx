@@ -11,6 +11,7 @@ import { Field } from "@/components/look/field";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-context";
+import { safeReturnUrl } from "@/lib/auth/return-url";
 import { homeForRole } from "@/lib/auth/roles";
 import { loginSchema, type LoginValues } from "@/lib/auth/schemas";
 import type { Role } from "@/types/models";
@@ -38,10 +39,7 @@ export function LoginForm() {
 
   async function handleSuccess(role: Role, name: string) {
     toast.success(`Welcome back, ${name}!`);
-    const returnUrl = searchParams.get("returnUrl");
-    const isSafeReturnUrl =
-      !!returnUrl && returnUrl.startsWith("/") && !returnUrl.startsWith("//") && !returnUrl.startsWith("/\\");
-    router.push(isSafeReturnUrl ? returnUrl : homeForRole(role));
+    router.push(safeReturnUrl(searchParams.get("returnUrl")) ?? homeForRole(role));
   }
 
   async function onSubmit(values: LoginValues) {
@@ -88,7 +86,7 @@ export function LoginForm() {
           action={
             <Link
               href="/forgot-password"
-              className="text-[15px] font-semibold text-secondary underline underline-offset-3"
+              className="text-sm font-semibold text-secondary underline underline-offset-3"
             >
               Forgot password?
             </Link>

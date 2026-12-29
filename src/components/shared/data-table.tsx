@@ -98,7 +98,7 @@ export function DataTable<T>({
         </div>
       )}
       <div className="overflow-x-auto rounded-[var(--radius-card)] bg-card">
-        <table className="w-full min-w-[560px] text-[15px]">
+        <table className="w-full min-w-[560px] text-sm">
           <thead>
             <tr className="border-b-2 border-border text-left text-sm font-medium text-muted-foreground">
               {columns.map((column) => (

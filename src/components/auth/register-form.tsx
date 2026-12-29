@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { ChoicePicker } from "./choice-picker";
 import { errorMessage } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-context";
+import { safeReturnUrl } from "@/lib/auth/return-url";
 import { homeForRole } from "@/lib/auth/roles";
 import { CITY_LABELS } from "@/lib/labels";
 import { MIN_PASSWORD_LENGTH, registerSchema, type RegisterValues } from "@/lib/auth/schemas";
@@ -18,6 +19,7 @@ const ROLE_OPTIONS = { SENDER: "Send parcels", DRIVER: "Drive", PICKUP: "Run a p
 
 export function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { register: createAccount } = useAuth();
 
   const {
@@ -47,7 +49,8 @@ export function RegisterForm() {
         return;
       }
       toast.success("Account created. Check your email to confirm your address.");
-      router.push(homeForRole(user.role));
+      const returnUrl = user.role === "SENDER" ? safeReturnUrl(searchParams.get("returnUrl")) : null;
+      router.push(returnUrl ?? homeForRole(user.role));
     } catch (error) {
       toast.error(errorMessage(error));
     }

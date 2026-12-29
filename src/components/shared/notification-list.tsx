@@ -47,7 +47,7 @@ export function NotificationList() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="font-heading text-3xl font-bold tracking-tight">Notifications</h1>
+          <h1 className="font-heading text-2xl font-bold tracking-tight">Notifications</h1>
           <p className="text-muted-foreground">{unread > 0 ? `${unread} unread` : "You are up to date"}</p>
         </div>
         {unread > 0 && (
@@ -65,7 +65,7 @@ export function NotificationList() {
             aria-pressed={filter === key}
             onClick={() => setFilter(key as NotificationFilter)}
             className={cn(
-              "h-9 rounded-full px-4 text-[15px] font-semibold outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
+              "h-9 rounded-full px-4 text-sm font-semibold outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
               filter === key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -101,7 +101,7 @@ export function NotificationList() {
                     {item.title}
                     {!item.read && <span className="sr-only"> (unread)</span>}
                   </span>
-                  {item.body && <span className="text-[15px] text-muted-foreground">{item.body}</span>}
+                  {item.body && <span className="text-sm text-muted-foreground">{item.body}</span>}
                   <span className="text-sm text-muted-foreground">
                     {NOTIFICATION_TYPES[item.type]}, {describeWhen(item.createdAt)}
                   </span>
