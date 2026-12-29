@@ -96,7 +96,7 @@ export function AdminUsers() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-heading text-xl font-semibold">Users</h1>
+        <h1 className="font-heading text-[32px] leading-tight font-extrabold tracking-tight">Users</h1>
         <Tabs value={role} onValueChange={(value) => setRole(value as Role | "ALL")}>
           <TabsList>
             {ROLE_TABS.map(([value, label]) => (
@@ -110,15 +110,15 @@ export function AdminUsers() {
       {waiting.length > 0 && (
         <section className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-warning/50 bg-card p-4">
           <div>
-            <h2 className="font-heading text-sm font-semibold">Waiting for approval ({waiting.length})</h2>
-            <p className="text-sm text-muted-foreground">
+            <h2 className="font-heading text-lg font-bold">Waiting for approval ({waiting.length})</h2>
+            <p className="text-[15px] text-muted-foreground">
               They cannot sign in yet. Call them and check who they are before you approve.
             </p>
           </div>
           <ul className="flex flex-col divide-y divide-border">
             {waiting.map((user) => (
               <li key={user.id} className="flex flex-wrap items-center justify-between gap-3 py-3 last:pb-0">
-                <div className="flex min-w-0 flex-col gap-0.5 text-sm">
+                <div className="flex min-w-0 flex-col gap-0.5 text-[15px]">
                   <span className="font-medium">
                     {user.name}, {ROLE_LABELS[user.role].toLowerCase()}
                     {user.baseCity && ` in ${CITY_LABELS[user.baseCity]}`}
@@ -190,7 +190,7 @@ export function AdminUsers() {
                   onChange={(city) => handleSetCity(selected, city)}
                 />
                 {!selected.baseCity && (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-[15px] text-muted-foreground">
                     Without a city, this driver only gets parcels you assign by hand.
                   </p>
                 )}
@@ -200,7 +200,7 @@ export function AdminUsers() {
               <DetailSection title="Access">
                 {selected.status === "ACTIVE" ? (
                   <>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-[15px] text-muted-foreground">
                       Suspending signs this person out straight away. You can undo it.
                     </p>
                     <Button

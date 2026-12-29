@@ -1,24 +1,16 @@
-import type { LucideIcon } from "lucide-react";
-import { LayoutDashboard, Truck, Package, PackageSearch, ClipboardList, Store, Users } from "lucide-react";
 import type { Role } from "@/types/models";
 
-export interface NavItem {
-  label: string;
-  href: string;
-  icon: LucideIcon;
-}
-
-export const NAV_ITEMS: Record<Role, NavItem[]> = {
+export const NAV_ITEMS: Record<Role, { label: string; href: string }[]> = {
   SENDER: [
-    { label: "Dashboard", href: "/sender", icon: LayoutDashboard },
-    { label: "Book a parcel", href: "/sender/book", icon: PackageSearch },
+    { label: "Your parcels", href: "/sender" },
+    { label: "Book a parcel", href: "/sender/book" },
   ],
-  DRIVER: [{ label: "Dashboard", href: "/driver", icon: Truck }],
-  PICKUP: [{ label: "Dashboard", href: "/pickup", icon: ClipboardList }],
+  DRIVER: [{ label: "Your stops", href: "/driver" }],
+  PICKUP: [{ label: "Your point", href: "/pickup" }],
   ADMIN: [
-    { label: "Overview", href: "/admin", icon: LayoutDashboard },
-    { label: "Parcels", href: "/admin/parcels", icon: Package },
-    { label: "Pickup points", href: "/admin/pickup-points", icon: Store },
-    { label: "Users", href: "/admin/users", icon: Users },
+    { label: "Today", href: "/admin" },
+    { label: "Parcels", href: "/admin/parcels" },
+    { label: "Pickup points", href: "/admin/pickup-points" },
+    { label: "Users", href: "/admin/users" },
   ],
 };

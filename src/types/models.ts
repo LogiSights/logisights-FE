@@ -200,9 +200,3 @@ export interface Inbox {
   unread: number;
   items: Notification[];
 }
-
-export interface Stat {
-  label: string;
-  value: number;
-  icon?: string;
-}

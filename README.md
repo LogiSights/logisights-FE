@@ -11,7 +11,6 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for how this frontend fits together with 
 - [shadcn/ui](https://ui.shadcn.com) on top of Radix primitives
 - [lucide-react](https://lucide.dev) for icons
 - [Recharts](https://recharts.org) for analytics charts
-- [Framer Motion](https://motion.dev) for interface and scroll animation
 - [React Hook Form](https://react-hook-form.com) + [Zod](https://zod.dev) for form validation
 - [Sonner](https://sonner.emilkowal.ski) for toasts
 
@@ -36,9 +35,9 @@ src/
   app/            route segments (marketing, auth, dashboard)
   components/
     ui/           design system primitives
-    shared/       navbar, sidebar, data table, stat card, etc.
-    look/         the new look: colours, fonts, satellite route map, form field
-    landing/      landing page sections
+    shared/       header, notifications, data table, etc.
+    look/         satellite route map, map hero, PIN screen, form field
+    home/         home page sections
     tracking/     public tracking page
     dashboard/    role-specific dashboard widgets
   lib/
@@ -50,7 +49,7 @@ src/
     server/       session cookie and API proxy helpers
     utils.ts
   types/          shared domain models
-  hooks/          theme, media query, reduced-motion hooks
+  hooks/          theme and API action hooks
 ```
 
 ## Roles

@@ -3,17 +3,20 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
-import { Package, ArrowUpRight } from "lucide-react";
-import { StatCard } from "@/components/shared/stat-card";
+import { ArrowUpRight } from "lucide-react";
+import { HeroCard, HeroTitle, MapHero } from "@/components/look/map-hero";
+import { Stats } from "@/components/shared/stats";
 import { OptionsSelect } from "@/components/shared/options-select";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { DetailSheet } from "@/components/shared/detail-sheet";
 import { LoadState } from "@/components/shared/load-state";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useApi } from "@/lib/api/use-api";
+import { describeEstimate } from "@/lib/estimate";
 import { destinationOf, STATUS_LABELS } from "@/lib/labels";
-import { isMoving, trackingProgress } from "@/lib/sender/tracking";
+import { cn } from "@/lib/utils";
+import { isMoving, parcelHeadline, parcelRoute, trackingProgress, WHOLE_NETWORK } from "@/lib/sender/tracking";
 import type { Parcel, ParcelStatus } from "@/types/models";
 import { ParcelDetails } from "./parcel-details";
 import { StatusTimeline } from "./status-timeline";
@@ -21,16 +24,48 @@ import { StatusTimeline } from "./status-timeline";
 const REFRESH_MS = 60_000;
 const STATUS_FILTERS = { ALL: "All statuses", ...STATUS_LABELS };
 
+const isUnpaid = ({ paid, status }: Parcel) => !paid && status === "PENDING";
+
+/** The parcel to look at first: one on the move, then one that waits for payment or a driver. */
+function toFocus(parcels: Parcel[]): Parcel | undefined {
+  return parcels.find(isMoving) ?? parcels.find(isUnpaid) ?? parcels.find(({ status }) => status === "PENDING");
+}
+
+function FocusCard({ parcel, onOpen }: { parcel: Parcel; onOpen: () => void }) {
+  const estimate = describeEstimate(parcel);
+  const needsPayment = isUnpaid(parcel);
+  return (
+    <HeroCard>
+      <div className="flex justify-between gap-3 text-[15px] text-muted-foreground">
+        <span className="font-bold">{parcel.trackingId}</span>
+        <span>For {parcel.recipientName}</span>
+      </div>
+      <HeroTitle>{needsPayment ? "Pay to send this parcel" : parcelHeadline(parcel)}</HeroTitle>
+      <p className="text-[17px] leading-snug text-pretty">
+        {destinationOf(parcel)}.{estimate && !needsPayment && ` Estimated arrival ${estimate}.`}
+      </p>
+      <StatusTimeline {...trackingProgress(parcel)} />
+      <div className="flex flex-wrap gap-2">
+        <Button size="lg" className="flex-1" onClick={onOpen}>
+          {needsPayment ? `Pay Ksh ${parcel.costKes.toLocaleString()}` : "See details and PIN"}
+        </Button>
+        <Link href="/sender/book" className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
+          Book another
+        </Link>
+      </div>
+    </HeroCard>
+  );
+}
+
 function toStats(parcels: Parcel[]) {
   const count = (matches: (parcel: Parcel) => boolean) => parcels.filter(matches).length;
   return [
-    { label: "All parcels", value: parcels.length, icon: "ClipboardList" },
-    { label: "On the way", value: count(isMoving), icon: "Truck" },
-    { label: "Delivered", value: count((parcel) => parcel.status === "DELIVERED"), icon: "CheckCircle2" },
+    { label: "All parcels", value: parcels.length },
+    { label: "On the way", value: count(isMoving) },
+    { label: "Delivered", value: count((parcel) => parcel.status === "DELIVERED") },
     {
       label: "To pay",
-      value: count((parcel) => !parcel.paid && parcel.status === "PENDING"),
-      icon: "Wallet",
+      value: count(isUnpaid),
     },
   ];
 }
@@ -44,7 +79,7 @@ export function SenderDashboard() {
     () => (parcels ?? []).filter((parcel) => statusFilter === "ALL" || parcel.status === statusFilter),
     [parcels, statusFilter]
   );
-  const activeParcel = parcels?.find(isMoving);
+  const focus = toFocus(parcels ?? []);
 
   const columns: DataTableColumn<Parcel>[] = [
     { key: "trackingId", header: "Tracking ID", accessor: (row) => row.trackingId },
@@ -72,7 +107,7 @@ export function SenderDashboard() {
       key: "action",
       header: "",
       accessor: (row) => {
-        const needsPayment = !row.paid && row.status === "PENDING";
+        const needsPayment = isUnpaid(row);
         return (
           <Button
             size="sm"
@@ -88,40 +123,28 @@ export function SenderDashboard() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-heading text-xl font-semibold">Sender dashboard</h1>
-        <Button className="gap-1.5" nativeButton={false} render={<Link href="/sender/book" />}>
-          <Package size={16} aria-hidden="true" />
-          Book a parcel
-        </Button>
-      </div>
-
       {!parcels ? (
         <LoadState error={error} onRetry={reload} />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {toStats(parcels).map((stat) => (
-              <StatCard key={stat.label} stat={stat} />
-            ))}
-          </div>
+          <MapHero route={focus ? parcelRoute(focus) : WHOLE_NETWORK}>
+            {focus ? (
+              <FocusCard parcel={focus} onOpen={() => setSelectedId(focus.trackingId)} />
+            ) : (
+              <HeroCard>
+                <HeroTitle>Where is your next parcel going?</HeroTitle>
+                <p className="text-[17px] leading-snug">Send it between Nairobi, Mombasa and Kisumu.</p>
+                <Link href="/sender/book" className={buttonVariants({ size: "lg" })}>
+                  Book a parcel
+                </Link>
+              </HeroCard>
+            )}
+          </MapHero>
 
-          {activeParcel && (
-            <div className="rounded-[var(--radius-card)] border border-border bg-card p-4 sm:p-5">
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-heading text-sm font-semibold">
-                  On the way &middot; {activeParcel.trackingId}
-                </h2>
-                <Button size="sm" variant="ghost" onClick={() => setSelectedId(activeParcel.trackingId)}>
-                  View details
-                </Button>
-              </div>
-              <StatusTimeline {...trackingProgress(activeParcel)} />
-            </div>
-          )}
+          <Stats items={toStats(parcels)} />
 
           <div>
-            <h2 className="mb-3 font-heading text-sm font-semibold">Parcel history</h2>
+            <h2 className="mb-3 text-2xl font-extrabold tracking-tight">All your parcels</h2>
             <DataTable
               columns={columns}
               data={filteredParcels}

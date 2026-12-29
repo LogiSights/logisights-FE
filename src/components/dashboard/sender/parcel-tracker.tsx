@@ -15,9 +15,9 @@ export function ParcelTracker({ trackingId }: { trackingId: string }) {
         >
           <ArrowLeft size={16} aria-hidden="true" />
         </Button>
-        <h1 className="font-heading text-xl font-semibold">Parcel {trackingId}</h1>
+        <h1 className="font-heading text-[32px] leading-tight font-extrabold tracking-tight">Parcel {trackingId}</h1>
       </div>
-      <div className="flex flex-col gap-6 rounded-[var(--radius-card)] border border-border bg-card p-4 sm:p-6">
+      <div className="flex flex-col gap-6 rounded-[var(--radius-card)] bg-card p-4 sm:p-6">
         <ParcelDetails trackingId={trackingId} />
       </div>
     </div>

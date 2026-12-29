@@ -6,7 +6,7 @@ import { Field } from "@/components/look/field";
 import { Button } from "@/components/ui/button";
 import { trackingIdFrom, trackingPath } from "@/lib/tracking-id";
 
-export function TrackForm() {
+export function TrackForm({ buttonVariant = "default" }: { buttonVariant?: "default" | "secondary" }) {
   const router = useRouter();
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string>();
@@ -34,7 +34,7 @@ export function TrackForm() {
           setError(undefined);
         }}
       />
-      <Button type="submit" size="xl">
+      <Button type="submit" size="xl" variant={buttonVariant}>
         Track parcel
       </Button>
     </form>

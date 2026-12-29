@@ -1,17 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { MapCredit, RouteMap } from "@/components/look/route-map";
+import { WHOLE_NETWORK, type ParcelRoute } from "@/lib/sender/tracking";
 import { cn } from "@/lib/utils";
-import type { City } from "@/types/models";
-
-export interface TrackedRoute {
-  from: City;
-  to: City;
-  marker?: City;
-  isLineActive: boolean;
-}
-
-const WHOLE_NETWORK: TrackedRoute = { from: "KISUMU", to: "MOMBASA", isLineActive: true };
 
 /** The route on a map above the content on phones and beside it on wide screens. */
 export function TrackingShell({
@@ -19,7 +10,7 @@ export function TrackingShell({
   reference,
   children,
 }: {
-  route?: TrackedRoute;
+  route?: ParcelRoute;
   reference?: string;
   children: ReactNode;
 }) {

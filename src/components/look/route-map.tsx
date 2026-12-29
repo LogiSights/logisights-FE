@@ -1,5 +1,5 @@
 import { CITY_LABELS } from "@/lib/labels";
-import { CITY_POINTS, MAP_SIZE, mapView, roadsBetween, type Padding } from "@/lib/map/kenya";
+import { CITY_POINTS, MAP_SIZE, WIDE_MAP, mapView, roadsBetween, type Padding } from "@/lib/map/kenya";
 import { cn } from "@/lib/utils";
 import type { City } from "@/types/models";
 
@@ -24,6 +24,8 @@ export function RouteMap({
   isLineActive = true,
   marker,
   hasLabels = true,
+  isWide = false,
+  isDrawn = false,
   align = "xMidYMid",
 }: {
   from: City;
@@ -37,6 +39,10 @@ export function RouteMap({
   /** The city where the parcel is, when it is in one. */
   marker?: City;
   hasLabels?: boolean;
+  /** Uses the photo that reaches far enough for the full width of a window. */
+  isWide?: boolean;
+  /** Draws the line in when the page opens. */
+  isDrawn?: boolean;
   align?: "xMidYMid" | "xMaxYMid" | "xMidYMin";
 }) {
   const view = mapView(from, to, padding);
@@ -51,7 +57,11 @@ export function RouteMap({
         preserveAspectRatio={`${align} meet`}
         className="size-full overflow-visible"
       >
-        <image href="/maps/kenya.webp" {...MAP_SIZE} preserveAspectRatio="none" />
+        {isWide ? (
+          <image href="/maps/kenya-wide.webp" {...WIDE_MAP} preserveAspectRatio="none" />
+        ) : (
+          <image href="/maps/kenya.webp" {...MAP_SIZE} preserveAspectRatio="none" />
+        )}
         <g fill="none" strokeLinecap="round" strokeLinejoin="round">
           {roads.map((road) => (
             <path key={road} d={road} stroke={DARK} strokeWidth={11 * unit} />
@@ -60,6 +70,8 @@ export function RouteMap({
             <path
               key={road}
               d={road}
+              pathLength={isDrawn ? 1 : undefined}
+              className={isDrawn ? "animate-draw-line" : undefined}
               stroke={isLineActive ? YELLOW : "#FFFFFF"}
               strokeWidth={(isLineActive ? 6 : 4) * unit}
             />

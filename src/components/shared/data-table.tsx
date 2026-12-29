@@ -83,26 +83,26 @@ export function DataTable<T>({
             <div className="relative w-full sm:max-w-xs">
               <Search
                 size={16}
-                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
               <Input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={searchPlaceholder}
-                className="pl-8"
+                className="pl-10"
               />
             </div>
           )}
           {filters}
         </div>
       )}
-      <div className="overflow-x-auto rounded-[var(--radius-card)] border border-border">
-        <table className="w-full min-w-[560px] text-sm">
+      <div className="overflow-x-auto rounded-[var(--radius-card)] bg-card">
+        <table className="w-full min-w-[560px] text-[15px]">
           <thead>
-            <tr className="border-b border-border bg-muted/50 text-left text-xs font-medium text-muted-foreground">
+            <tr className="border-b-2 border-border text-left text-sm font-medium text-muted-foreground">
               {columns.map((column) => (
-                <th key={column.key} className={cn("px-4 py-3", column.className)}>
+                <th key={column.key} className={cn("px-5 py-3.5 whitespace-nowrap", column.className)}>
                   {column.sortable ? (
                     <button
                       type="button"
@@ -144,7 +144,7 @@ export function DataTable<T>({
                   className="border-b border-border last:border-0 hover:bg-muted/40"
                 >
                   {columns.map((column) => (
-                    <td key={column.key} className={cn("px-4 py-3", column.className)}>
+                    <td key={column.key} className={cn("px-5 py-3.5 whitespace-nowrap", column.className)}>
                       {column.accessor(row)}
                     </td>
                   ))}

@@ -50,7 +50,7 @@ export function StatusTimeline({
               )}
               <span
                 className={cn(
-                  "flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold",
+                  "flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold",
                   isFailed
                     ? "border-destructive bg-destructive/15 text-destructive"
                     : isComplete
@@ -79,7 +79,7 @@ export function StatusTimeline({
             </div>
             <span
               className={cn(
-                "text-xs",
+                "text-sm",
                 orientation === "horizontal" ? "mt-1.5" : "",
                 isCurrent ? "font-medium text-foreground" : "text-muted-foreground"
               )}

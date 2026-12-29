@@ -34,7 +34,7 @@ export function ParcelLabel({ trackingId }: { trackingId: string }) {
         >
           <ArrowLeft size={16} aria-hidden="true" />
         </Button>
-        <h1 className="font-heading text-xl font-semibold">Label for {parcel.trackingId}</h1>
+        <h1 className="font-heading text-[32px] leading-tight font-extrabold tracking-tight">Label for {parcel.trackingId}</h1>
       </div>
 
       <Look className="min-h-0 flex-none items-start gap-5 bg-transparent">
@@ -55,15 +55,15 @@ export function ParcelLabel({ trackingId }: { trackingId: string }) {
           </div>
           <dl className="grid grid-cols-2 border-t-2 border-foreground">
             <div className="border-r-2 border-foreground px-5 py-3">
-              <dt className="text-sm">From</dt>
+              <dt className="text-[15px]">From</dt>
               <dd className="font-heading text-2xl font-extrabold">{CITY_LABELS[parcel.originCity]}</dd>
             </div>
             <div className="px-5 py-3">
-              <dt className="text-sm">To</dt>
+              <dt className="text-[15px]">To</dt>
               <dd className="font-heading text-2xl font-extrabold">{CITY_LABELS[parcel.city]}</dd>
             </div>
             <div className="col-span-2 border-t-2 border-foreground px-5 py-3">
-              <dt className="text-sm">{parcel.pickupPointId ? "Pickup point, for" : "Deliver to"}</dt>
+              <dt className="text-[15px]">{parcel.pickupPointId ? "Pickup point, for" : "Deliver to"}</dt>
               <dd className="text-lg leading-snug">
                 <span className="font-bold">{parcel.recipientName}</span>
                 <br />

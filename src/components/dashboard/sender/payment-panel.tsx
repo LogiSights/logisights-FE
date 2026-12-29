@@ -58,7 +58,7 @@ export function PaymentPanel({ parcel, onPaid }: { parcel: Parcel; onPaid: () =>
       className="flex flex-col gap-3 rounded-[var(--radius-element)] border border-border bg-muted/40 p-4"
     >
       <div className="flex items-center justify-between">
-        <span className="text-sm text-muted-foreground">To pay</span>
+        <span className="text-[15px] text-muted-foreground">To pay</span>
         <span className="font-heading text-lg font-semibold">Ksh {parcel.costKes.toLocaleString()}</span>
       </div>
       <div className="flex flex-col gap-1.5">
@@ -73,7 +73,7 @@ export function PaymentPanel({ parcel, onPaid }: { parcel: Parcel; onPaid: () =>
         />
       </div>
       {problem && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-sm text-destructive">
           {problem}
         </p>
       )}
@@ -82,7 +82,7 @@ export function PaymentPanel({ parcel, onPaid }: { parcel: Parcel; onPaid: () =>
         {isWaiting ? "Waiting for M-Pesa" : "Pay with M-Pesa"}
       </Button>
       {isWaiting && (
-        <p role="status" className="text-center text-xs text-muted-foreground">
+        <p role="status" className="text-center text-sm text-muted-foreground">
           Enter your M-Pesa PIN on your phone to finish.
         </p>
       )}
