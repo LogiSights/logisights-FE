@@ -156,14 +156,14 @@ export function BookingWizard() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-heading text-xl font-semibold">Book a parcel</h1>
+      <h1 className="font-heading text-[32px] leading-tight font-extrabold tracking-tight">Book a parcel</h1>
 
       <ol className="flex items-center gap-2">
         {STEPS.map((label, index) => (
           <li key={label} className="flex flex-1 items-center gap-2">
             <span
               className={cn(
-                "flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold",
+                "flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold",
                 index < step
                   ? "border-primary bg-primary text-primary-foreground"
                   : index === step
@@ -175,7 +175,7 @@ export function BookingWizard() {
             </span>
             <span
               className={cn(
-                "hidden text-xs sm:inline",
+                "hidden text-sm sm:inline",
                 index === step ? "font-medium text-foreground" : "text-muted-foreground"
               )}
             >
@@ -189,8 +189,8 @@ export function BookingWizard() {
       </ol>
 
       {booked ? (
-        <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border bg-card p-4 sm:p-6">
-          <p role="status" className="text-sm">
+        <div className="flex flex-col gap-4 rounded-[var(--radius-card)] bg-card p-4 sm:p-6">
+          <p role="status" className="text-[15px]">
             Parcel <span className="font-semibold">{booked.trackingId}</span> is booked. We collect
             it once it is paid.
           </p>
@@ -211,7 +211,7 @@ export function BookingWizard() {
             event.preventDefault();
             return handleNext();
           }}
-          className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border bg-card p-4 sm:p-6"
+          className="flex flex-col gap-4 rounded-[var(--radius-card)] bg-card p-4 sm:p-6"
         >
           {step === 0 && (
             <>
@@ -231,7 +231,7 @@ export function BookingWizard() {
                   {...register("weight", { valueAsNumber: true })}
                 />
                 {errors.weight && (
-                  <p className="text-xs text-destructive">{errors.weight.message}</p>
+                  <p className="text-sm text-destructive">{errors.weight.message}</p>
                 )}
               </div>
               <SelectField
@@ -255,21 +255,21 @@ export function BookingWizard() {
                 <Label htmlFor="recipientName">Recipient name</Label>
                 <Input id="recipientName" {...register("recipientName")} />
                 {errors.recipientName && (
-                  <p className="text-xs text-destructive">{errors.recipientName.message}</p>
+                  <p className="text-sm text-destructive">{errors.recipientName.message}</p>
                 )}
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="recipientPhone">Recipient phone</Label>
                 <Input id="recipientPhone" type="tel" {...register("recipientPhone")} />
                 {errors.recipientPhone && (
-                  <p className="text-xs text-destructive">{errors.recipientPhone.message}</p>
+                  <p className="text-sm text-destructive">{errors.recipientPhone.message}</p>
                 )}
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="recipientEmail">Recipient email (optional)</Label>
                 <Input id="recipientEmail" type="email" {...register("recipientEmail")} />
                 {errors.recipientEmail && (
-                  <p className="text-xs text-destructive">{errors.recipientEmail.message}</p>
+                  <p className="text-sm text-destructive">{errors.recipientEmail.message}</p>
                 )}
               </div>
               <SelectField
@@ -286,7 +286,7 @@ export function BookingWizard() {
                 options={deliveryOptions}
               />
               {pickupPointsError && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Pickup points could not be loaded. You can still deliver to an address.
                 </p>
               )}
@@ -295,7 +295,7 @@ export function BookingWizard() {
                   <Label htmlFor="address">Delivery address</Label>
                   <Input id="address" {...register("address")} />
                   {errors.address && (
-                    <p className="text-xs text-destructive">{errors.address.message}</p>
+                    <p className="text-sm text-destructive">{errors.address.message}</p>
                   )}
                 </div>
               )}
@@ -305,12 +305,12 @@ export function BookingWizard() {
           {step === REVIEW_STEP && (
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between rounded-[var(--radius-element)] bg-muted p-3">
-                <span className="text-sm text-muted-foreground">Cost</span>
+                <span className="text-[15px] text-muted-foreground">Cost</span>
                 <span className="font-heading text-lg font-semibold">
                   Ksh {estimateCost(values.weight).toLocaleString()}
                 </span>
               </div>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[15px]">
                 <dt className="text-muted-foreground">Route</dt>
                 <dd>
                   {CITY_LABELS[values.originCity]} to {CITY_LABELS[values.city]}

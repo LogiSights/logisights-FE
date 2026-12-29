@@ -3,6 +3,9 @@ import type { City } from "@/types/models";
 /** public/maps/kenya.webp covers this many map units. Every point below is in the same units. */
 export const MAP_SIZE = { width: 2000, height: 1500 };
 
+/** Where public/maps/kenya-wide.webp goes. It has less detail, but fills a wide window. */
+export const WIDE_MAP = { x: -1400, y: -300, width: 4800, height: 2200 };
+
 export const CITY_POINTS: Record<City, { x: number; y: number }> = {
   KISUMU: { x: 646, y: 393 },
   NAIROBI: { x: 1021, y: 611 },

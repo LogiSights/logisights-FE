@@ -38,12 +38,12 @@ export function ParcelDetails({ trackingId, onPaid }: { trackingId: string; onPa
     <>
       <div className="flex items-center justify-between gap-2">
         <StatusBadge status={parcel.status} />
-        <span className="text-xs text-muted-foreground">{parcel.paid ? "Paid" : "Not paid"}</span>
+        <span className="text-sm text-muted-foreground">{parcel.paid ? "Paid" : "Not paid"}</span>
       </div>
 
       <StatusTimeline {...trackingProgress(parcel, history)} />
 
-      {estimate && <p className="text-sm">Estimated arrival {estimate}.</p>}
+      {estimate && <p className="text-[15px]">Estimated arrival {estimate}.</p>}
 
       {!parcel.paid && parcel.status === "PENDING" && (
         <PaymentPanel parcel={parcel} onPaid={handlePaid} />
@@ -76,10 +76,10 @@ export function ParcelDetails({ trackingId, onPaid }: { trackingId: string; onPa
         <DetailSection title="History">
           <ol className="flex flex-col gap-3">
             {history.toReversed().map((entry) => (
-              <li key={`${entry.createdAt}-${entry.status}`} className="flex flex-col gap-0.5 text-sm">
+              <li key={`${entry.createdAt}-${entry.status}`} className="flex flex-col gap-0.5 text-[15px]">
                 <span className="font-medium">{STATUS_LABELS[entry.status]}</span>
                 {entry.note && <span className="text-muted-foreground">{entry.note}</span>}
-                <time dateTime={entry.createdAt} className="text-xs text-muted-foreground">
+                <time dateTime={entry.createdAt} className="text-sm text-muted-foreground">
                   {format(new Date(entry.createdAt), "d MMM yyyy, HH:mm")}
                 </time>
               </li>

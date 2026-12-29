@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { MapPin, Package, Phone, ScanLine, Store } from "lucide-react";
 import { toast } from "sonner";
+import { HeroCard, HeroTitle, MapHero } from "@/components/look/map-hero";
 import { PinScreen } from "@/components/look/pin-screen";
 import { ScanDialog } from "@/components/look/scan-dialog";
 import { DetailField, DetailFieldGrid, DetailSection, DetailSheet } from "@/components/shared/detail-sheet";
 import { LoadState } from "@/components/shared/load-state";
-import { StatCard } from "@/components/shared/stat-card";
+import { Stats } from "@/components/shared/stats";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -18,6 +19,7 @@ import { api } from "@/lib/api/client";
 import { useApi } from "@/lib/api/use-api";
 import { useAuth } from "@/lib/auth/auth-context";
 import { CITY_LABELS, destinationOf, PARCEL_TYPE_LABELS, STATUS_LABELS } from "@/lib/labels";
+import { parcelRoute, WHOLE_NETWORK } from "@/lib/sender/tracking";
 import { driverNextStep, isOpenTask, NEXT_STATUSES } from "@/lib/parcel-status";
 import type { DriverSummary, Parcel, ParcelStatus } from "@/types/models";
 
@@ -25,13 +27,27 @@ const REFRESH_MS = 30_000;
 
 type Move = (parcel: Parcel, status: ParcelStatus, note?: string) => Promise<boolean>;
 
-function NextStepButton({ parcel, isBusy, onMove }: { parcel: Parcel; isBusy: boolean; onMove: Move }) {
+const telLink = (phone: string) => `tel:+${phone.replace(/\D/g, "")}`;
+
+function NextStepButton({
+  parcel,
+  isBusy,
+  onMove,
+  size = "sm",
+  className,
+}: {
+  parcel: Parcel;
+  isBusy: boolean;
+  onMove: Move;
+  size?: "sm" | "xl";
+  className?: string;
+}) {
   const next = driverNextStep(parcel);
   if (!next) {
-    return <span className="text-xs text-muted-foreground">The pickup agent checks it in</span>;
+    return <span className="text-sm text-muted-foreground">The pickup agent checks it in</span>;
   }
   return (
-    <Button size="sm" disabled={isBusy} onClick={() => onMove(parcel, next.status)}>
+    <Button size={size} className={className} disabled={isBusy} onClick={() => onMove(parcel, next.status)}>
       {next.label}
     </Button>
   );
@@ -71,6 +87,9 @@ export function DriverDashboard() {
   const [isScanning, setIsScanning] = useState(false);
 
   const openTasks = tasks?.filter(isOpenTask) ?? [];
+  // A parcel already out for delivery comes before one still to collect.
+  const current = openTasks.find(({ status }) => status === "OUT_FOR_DELIVERY") ?? openTasks[0];
+  const later = openTasks.filter((task) => task !== current);
   const selected = tasks?.find((task) => task.id === selectedId);
 
   async function handleToggleOnline(available: boolean) {
@@ -115,66 +134,95 @@ export function DriverDashboard() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-heading text-xl font-semibold">Driver dashboard</h1>
-        {summary && (
-          <div className="flex items-center gap-2">
-            <Label htmlFor="online-toggle" className="text-sm text-muted-foreground">
-              {summary.available ? "Online, taking new parcels" : "Offline, no new parcels"}
-            </Label>
-            <Switch
-              id="online-toggle"
-              checked={summary.available}
-              disabled={isBusy}
-              onCheckedChange={handleToggleOnline}
-            />
-          </div>
-        )}
-      </div>
-
       {!tasks || !summary ? (
         <LoadState error={error} onRetry={reload} />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatCard stat={{ label: "Stops left", value: openTasks.length, icon: "Truck" }} />
-            <StatCard
-              stat={{ label: "Delivered today", value: summary.deliveredToday, icon: "CheckCircle2" }}
-            />
-            <StatCard
-              stat={{ label: "All deliveries", value: summary.completedDeliveries, icon: "ClipboardList" }}
-            />
-            <StatCard
-              stat={{ label: "Total earned (Ksh)", value: summary.totalEarningsKes, icon: "Wallet" }}
-            />
-          </div>
+          <MapHero route={current ? parcelRoute(current) : WHOLE_NETWORK}>
+            <HeroCard>
+              <div className="flex items-center justify-between gap-3 border-b-2 border-muted pb-4">
+                <Label htmlFor="online-toggle">
+                  {summary.available ? "Online, taking new parcels" : "Offline, no new parcels"}
+                </Label>
+                <Switch
+                  id="online-toggle"
+                  checked={summary.available}
+                  disabled={isBusy}
+                  onCheckedChange={handleToggleOnline}
+                />
+              </div>
+              {current ? (
+                <>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-bold text-muted-foreground">{current.trackingId}</span>
+                    <StatusBadge status={current.status} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <HeroTitle>
+                      {current.status === "PENDING"
+                        ? `Collect in ${CITY_LABELS[current.originCity]}`
+                        : destinationOf(current)}
+                    </HeroTitle>
+                    <p className="text-[17px] text-muted-foreground">
+                      {current.status === "PENDING" && `To ${destinationOf(current)}. `}
+                      For {current.recipientName}, {PARCEL_TYPE_LABELS[current.parcelType].toLowerCase()},{" "}
+                      {current.weightKg} kg
+                    </p>
+                  </div>
+                  <NextStepButton parcel={current} isBusy={isBusy} onMove={handleMove} size="xl" />
+                  <div className="grid grid-cols-2 gap-2">
+                    <a href={telLink(current.recipientPhone)} className={buttonVariants({ variant: "secondary" })}>
+                      <Phone aria-hidden="true" />
+                      Call
+                    </a>
+                    <Button variant="outline" onClick={() => setSelectedId(current.id)}>
+                      Details
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <HeroTitle>No parcels to move right now</HeroTitle>
+                  <p className="text-[17px] leading-snug text-pretty">
+                    {user?.baseCity
+                      ? `While you are online, new ones from ${CITY_LABELS[user.baseCity]} come to you.`
+                      : "Ask an admin to set your city, so new ones come to you automatically."}
+                  </p>
+                </>
+              )}
+            </HeroCard>
+          </MapHero>
+
+          <Stats
+            items={[
+              { label: "Stops left", value: openTasks.length },
+              { label: "Delivered today", value: summary.deliveredToday },
+              { label: "All deliveries", value: summary.completedDeliveries },
+              { label: "Total earned (Ksh)", value: summary.totalEarningsKes },
+            ]}
+          />
 
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="font-heading text-sm font-semibold">Your parcels</h2>
-              <Button variant="outline" className="h-10 px-4" onClick={() => setIsScanning(true)}>
+              <h2 className="text-2xl font-extrabold tracking-tight">
+                {later.length > 0 ? "Your other parcels" : "Got a parcel in your hand?"}
+              </h2>
+              <Button variant="outline" onClick={() => setIsScanning(true)}>
                 <ScanLine aria-hidden="true" />
                 Scan a parcel
               </Button>
             </div>
-            {openTasks.length === 0 && (
-              <p className="rounded-[var(--radius-card)] border border-border bg-card p-6 text-center text-sm text-muted-foreground">
-                {user?.baseCity
-                  ? `No parcels to move right now. While you are online, new ones from ${CITY_LABELS[user.baseCity]} come to you.`
-                  : "No parcels to move right now. Ask an admin to set your city, so new ones come to you automatically."}
-              </p>
-            )}
-            {openTasks.map((task) => (
+            {later.map((task) => (
               <div
                 key={task.id}
-                className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-2">
                     <span className="font-medium">{task.recipientName}</span>
                     <StatusBadge status={task.status} />
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                     <span className="flex items-center gap-1">
                       {task.pickupPointId ? (
                         <Store size={13} aria-label="Pickup point" />
@@ -230,7 +278,7 @@ export function DriverDashboard() {
                 size="sm"
                 className="gap-1.5"
                 nativeButton={false}
-                render={<a href={`tel:+${selected.recipientPhone.replace(/\D/g, "")}`} />}
+                render={<a href={telLink(selected.recipientPhone)} />}
               >
                 <Phone size={14} aria-hidden="true" />
                 Call {selected.recipientPhone}

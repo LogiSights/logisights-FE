@@ -2,18 +2,20 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
-import { ArrowDownToLine, ArrowUpFromLine, PackageCheck, ScanLine } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, ScanLine } from "lucide-react";
+import { HeroCard, HeroTitle, MapHero } from "@/components/look/map-hero";
 import { PinScreen } from "@/components/look/pin-screen";
 import { ScanDialog } from "@/components/look/scan-dialog";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { LoadState } from "@/components/shared/load-state";
-import { StatCard } from "@/components/shared/stat-card";
+import { Stats } from "@/components/shared/stats";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAction } from "@/hooks/use-action";
 import { api } from "@/lib/api/client";
 import { useApi } from "@/lib/api/use-api";
+import { WHOLE_NETWORK } from "@/lib/sender/tracking";
 import { cn } from "@/lib/utils";
 import type { PickupActivity, PickupInventoryItem, PickupPoint, PickupSummary } from "@/types/models";
 
@@ -107,19 +109,20 @@ export function PickupDashboard() {
 
   if (!points.data) return <LoadState error={points.error} onRetry={points.reload} />;
 
+  const [point] = points.data;
+  const awaiting = summary.data?.awaitingPickup ?? 0;
+
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="font-heading text-xl font-semibold">Pickup dashboard</h1>
-        <p className="text-sm text-muted-foreground">
-          {points.data.length > 0
-            ? points.data.map((point) => point.name).join(", ")
-            : "You are not linked to a pickup point yet. Ask an admin to add you to one."}
-        </p>
-      </div>
-
-      {points.data.length > 0 &&
-        (!inventory.data || !summary.data ? (
+      {!point ? (
+        <MapHero route={WHOLE_NETWORK}>
+          <HeroCard>
+            <HeroTitle>You have no pickup point yet</HeroTitle>
+            <p className="text-[17px] leading-snug">Ask an admin to add you to one.</p>
+          </HeroCard>
+        </MapHero>
+      ) : (
+        !inventory.data || !summary.data ? (
           <LoadState
             error={inventory.error ?? summary.error}
             onRetry={() => {
@@ -129,54 +132,46 @@ export function PickupDashboard() {
           />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <StatCard
-                stat={{ label: "Awaiting pickup", value: summary.data.awaitingPickup, icon: "ClipboardList" }}
-              />
-              <StatCard
-                stat={{ label: "Checked in today", value: summary.data.checkedInToday, icon: "Truck" }}
-              />
-              <StatCard
-                stat={{ label: "Handed over today", value: summary.data.checkedOutToday, icon: "CheckCircle2" }}
-              />
-              <StatCard
-                stat={{
-                  label: `Over ${OVERDUE_AFTER_DAYS} days`,
-                  value: inventory.data.filter(isOverdue).length,
-                  icon: "Clock",
-                }}
-              />
-            </div>
+            <MapHero route={{ from: point.city, to: point.city, isLineActive: false }}>
+              <HeroCard>
+                <p className="font-bold text-muted-foreground">
+                  {points.data.map(({ name }) => name).join(", ")}
+                </p>
+                <HeroTitle>
+                  {awaiting === 0
+                    ? "No parcels are waiting here"
+                    : `${awaiting} ${awaiting === 1 ? "parcel is" : "parcels are"} waiting to be picked up`}
+                </HeroTitle>
+                <Button size="xl" disabled={isBusy} onClick={() => setIsScanning(true)}>
+                  <ScanLine aria-hidden="true" />
+                  Scan a parcel
+                </Button>
+                <form onSubmit={handleCheckIn} className="flex flex-col gap-2 border-t-2 border-muted pt-4">
+                  <Label htmlFor="checkInId">Or check one in by its tracking ID</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="checkInId"
+                      placeholder="LGS-7KQ2MX"
+                      autoComplete="off"
+                      value={checkInId}
+                      onChange={(event) => setCheckInId(event.target.value)}
+                    />
+                    <Button type="submit" variant="secondary" disabled={isBusy || !checkInId.trim()}>
+                      Check in
+                    </Button>
+                  </div>
+                </form>
+              </HeroCard>
+            </MapHero>
 
-            <form
-              onSubmit={handleCheckIn}
-              className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-border bg-card p-4 sm:flex-row sm:items-end sm:gap-3"
-            >
-              <div className="flex flex-1 flex-col gap-1.5">
-                <Label htmlFor="checkInId">Check in a parcel</Label>
-                <Input
-                  id="checkInId"
-                  placeholder="Tracking ID, for example LGS-7KQ2MX"
-                  autoComplete="off"
-                  value={checkInId}
-                  onChange={(event) => setCheckInId(event.target.value)}
-                />
-              </div>
-              <Button type="submit" className="h-9 gap-1.5" disabled={isBusy || !checkInId.trim()}>
-                <PackageCheck size={16} aria-hidden="true" />
-                Check in
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="h-9 gap-1.5"
-                disabled={isBusy}
-                onClick={() => setIsScanning(true)}
-              >
-                <ScanLine size={16} aria-hidden="true" />
-                Scan
-              </Button>
-            </form>
+            <Stats
+              items={[
+                { label: "Waiting for pickup", value: summary.data.awaitingPickup },
+                { label: "Checked in today", value: summary.data.checkedInToday },
+                { label: "Handed over today", value: summary.data.checkedOutToday },
+                { label: `Over ${OVERDUE_AFTER_DAYS} days`, value: inventory.data.filter(isOverdue).length },
+              ]}
+            />
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
               <div className="lg:col-span-2">
@@ -194,14 +189,14 @@ export function PickupDashboard() {
                   }
                 />
               </div>
-              <div className="flex flex-col gap-3 self-start rounded-[var(--radius-card)] border border-border bg-card p-4">
-                <h2 className="font-heading text-sm font-semibold">Recent activity</h2>
+              <div className="flex flex-col gap-3 self-start rounded-[var(--radius-card)] bg-card p-4">
+                <h2 className="font-heading text-lg font-bold">Recent activity</h2>
                 {activity.data?.length === 0 && (
-                  <p className="text-sm text-muted-foreground">Nothing yet.</p>
+                  <p className="text-[15px] text-muted-foreground">Nothing yet.</p>
                 )}
                 <ul className="flex flex-col gap-3">
                   {activity.data?.map((event) => (
-                    <li key={event.id} className="flex items-start gap-2.5 text-sm">
+                    <li key={event.id} className="flex items-start gap-2.5 text-[15px]">
                       <span
                         className={cn(
                           "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full",
@@ -219,7 +214,7 @@ export function PickupDashboard() {
                           {event.action === "CHECK_IN" ? "Checked in" : "Handed over"}{" "}
                           <span className="font-medium">{event.trackingId}</span>
                         </span>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-sm text-muted-foreground">
                           {event.staffName}, {format(new Date(event.createdAt), "d MMM, HH:mm")}
                         </span>
                       </div>
@@ -229,7 +224,8 @@ export function PickupDashboard() {
               </div>
             </div>
           </>
-        ))}
+        )
+      )}
 
       <ScanDialog open={isScanning} onOpenChange={setIsScanning} onFound={handleFound} />
 

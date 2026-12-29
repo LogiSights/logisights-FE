@@ -7,7 +7,7 @@ How this frontend fits together internally, and how it works with [logisights-be
 ```mermaid
 flowchart TD
     subgraph App["Next.js App Router"]
-        Landing["/ (marketing landing page)"]
+        Landing["/ (home page)"]
         Login["/login, /register, /forgot-password,\n/reset-password, /verify-email"]
         Sender["/sender (dashboard, booking, tracking)"]
         Driver["/driver (dashboard, delivery tasks)"]
@@ -71,11 +71,17 @@ The browser never talks to `logisights-be` directly and never sees the token.
 
 Dashboard routes are gated by role, with the mapping defined in `src/lib/auth/roles.ts`.
 
-## The new look
+## Look and theme
 
-Screens move to the new colours and fonts one by one. Anything inside `<Look>` (`src/components/look/look.tsx`) uses them, and everything else keeps the old ones until it is restyled. The new look has a light theme only.
+The colours, fonts and corner sizes live in `src/app/globals.css`. Dashboards follow the light or dark theme. The home, sign-in and tracking pages and the PIN screen are always light: anything inside `<Look>` (`src/components/look/look.tsx`) ignores dark mode.
 
-`RouteMap` draws the real road between two cities over `public/maps/kenya.webp`, a satellite photo from EOxCloudless 2016 (CC BY 4.0, Copernicus Sentinel data). The roads come from OpenStreetMap. Both licences require a credit, so show `MapCredit` with every map. The photo has about 700 m per pixel, which suits city-to-city routes and not streets.
+Each dashboard opens with `MapHero`: the route that matters most right now, with the next thing to do in a card on top. `AppHeader` holds the sections, the notification bell and the account menu.
+
+`RouteMap` draws the real road between two cities over `public/maps/kenya.webp`, a satellite photo from EOxCloudless 2016 (CC BY 4.0, Copernicus Sentinel data). The roads come from OpenStreetMap. Both licences require a credit, so show `MapCredit` with every map. `kenya-wide.webp` covers more ground with less detail, for maps as wide as the window. The main photo has about 700 m per pixel, which suits city-to-city routes and not streets.
+
+## Notifications
+
+The API keeps an inbox per person. `NotificationBell` checks it every 20 seconds while the page is visible, shows the unread count, and shows a message for anything that arrives while the app is open. `/notifications` lists everything.
 
 ## Tracking, PIN and labels
 

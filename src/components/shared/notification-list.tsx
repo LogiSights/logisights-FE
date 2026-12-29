@@ -65,7 +65,7 @@ export function NotificationList() {
             aria-pressed={filter === key}
             onClick={() => setFilter(key as NotificationFilter)}
             className={cn(
-              "h-9 rounded-full px-4 text-sm font-semibold outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
+              "h-9 rounded-full px-4 text-[15px] font-semibold outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
               filter === key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -77,11 +77,11 @@ export function NotificationList() {
       {!data ? (
         <LoadState error={error} onRetry={reload} />
       ) : data.items.length === 0 ? (
-        <p className="rounded-[var(--radius-card)] border border-border bg-card p-8 text-center text-muted-foreground">
+        <p className="rounded-[var(--radius-card)] bg-card p-8 text-center text-muted-foreground">
           {filter === "ALL" ? "Nothing yet. News about your parcels shows up here." : "Nothing here."}
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-[var(--radius-card)] border border-border bg-card">
+        <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-[var(--radius-card)] bg-card">
           {data.items.map((item) => (
             <li key={item.id}>
               <button
@@ -101,8 +101,8 @@ export function NotificationList() {
                     {item.title}
                     {!item.read && <span className="sr-only"> (unread)</span>}
                   </span>
-                  {item.body && <span className="text-sm text-muted-foreground">{item.body}</span>}
-                  <span className="text-xs text-muted-foreground">
+                  {item.body && <span className="text-[15px] text-muted-foreground">{item.body}</span>}
+                  <span className="text-sm text-muted-foreground">
                     {NOTIFICATION_TYPES[item.type]}, {describeWhen(item.createdAt)}
                   </span>
                 </span>

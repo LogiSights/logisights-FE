@@ -23,7 +23,7 @@ export function StatusBadge({
   return (
     <Badge
       variant="outline"
-      className={cn("font-medium", STATUS_STYLES[status], className)}
+      className={cn(STATUS_STYLES[status], className)}
     >
       {STATUS_LABELS[status]}
     </Badge>

@@ -5,36 +5,12 @@ import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { useApi } from "@/lib/api/use-api";
 import { describeEstimate } from "@/lib/estimate";
-import { CITY_LABELS } from "@/lib/labels";
-import { trackingProgress } from "@/lib/sender/tracking";
+import { parcelHeadline, parcelRoute, trackingProgress } from "@/lib/sender/tracking";
 import { cn } from "@/lib/utils";
 import type { ParcelStatus, PublicTracking } from "@/types/models";
-import { TrackingShell, type TrackedRoute } from "./tracking-shell";
+import { TrackingShell } from "./tracking-shell";
 
 const REFRESH_MS = 60_000;
-
-function headline({ status, city, toPickupPoint }: PublicTracking): string {
-  const headlines: Record<ParcelStatus, string> = {
-    PENDING: "Your parcel is booked",
-    COLLECTED: "We have your parcel",
-    IN_TRANSIT: `Your parcel is on its way to ${CITY_LABELS[city]}`,
-    OUT_FOR_DELIVERY: toPickupPoint
-      ? "Your parcel is on its way to the pickup point"
-      : "Your parcel is out for delivery",
-    READY_FOR_PICKUP: "Your parcel is ready to pick up",
-    DELIVERED: "Your parcel was delivered",
-    FAILED: "We could not deliver your parcel",
-  };
-  return headlines[status];
-}
-
-/** Marks a city only when the parcel is in it. Between cities the line shows the route, not a position. */
-function routeOf({ status, originCity, city }: PublicTracking): TrackedRoute {
-  const route = { from: originCity, to: city, isLineActive: status !== "PENDING" };
-  if (status === "PENDING" || status === "COLLECTED") return { ...route, marker: originCity };
-  if (status === "IN_TRANSIT" || status === "FAILED") return route;
-  return { ...route, marker: city };
-}
 
 function Steps({ parcel }: { parcel: PublicTracking }) {
   const { steps, statuses, currentIndex, failed } = trackingProgress(parcel, parcel.updates);
@@ -121,10 +97,10 @@ export function PublicTracker({ trackingId }: { trackingId: string }) {
   const estimate = isOnItsWay ? describeEstimate(parcel) : null;
 
   return (
-    <TrackingShell route={routeOf(parcel)} reference={parcel.trackingId}>
+    <TrackingShell route={parcelRoute(parcel)} reference={parcel.trackingId}>
       <div className="flex flex-col gap-2.5">
         <h1 className="text-[34px] leading-[1.03] font-extrabold tracking-tight text-balance lg:text-[44px]">
-          {headline(parcel)}
+          {parcelHeadline(parcel)}
         </h1>
         {estimate && <p className="text-[17px] leading-snug text-pretty">Estimated arrival {estimate}.</p>}
         {parcel.status === "FAILED" && (

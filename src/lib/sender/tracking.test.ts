@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isMoving, trackingProgress } from "./tracking";
+import { isMoving, parcelHeadline, parcelRoute, trackingProgress } from "./tracking";
 import type { ParcelHistoryEntry, ParcelStatus } from "@/types/models";
 
 const home = (status: ParcelStatus) => ({ status, pickupPointId: null });
@@ -44,5 +44,25 @@ describe("isMoving", () => {
     expect(isMoving(home("PENDING"))).toBe(false);
     expect(isMoving(home("DELIVERED"))).toBe(false);
     expect(isMoving(home("FAILED"))).toBe(false);
+  });
+});
+
+describe("parcelHeadline", () => {
+  it("says where the parcel is in words", () => {
+    expect(parcelHeadline({ ...home("IN_TRANSIT"), city: "KISUMU" })).toBe("Your parcel is on its way to Kisumu");
+    expect(parcelHeadline({ ...home("OUT_FOR_DELIVERY"), city: "KISUMU" })).toBe("Your parcel is out for delivery");
+    expect(parcelHeadline({ ...pickup("OUT_FOR_DELIVERY"), city: "KISUMU" })).toMatch(/pickup point/);
+  });
+});
+
+describe("parcelRoute", () => {
+  const cities = { originCity: "NAIROBI", city: "MOMBASA" } as const;
+
+  it("marks a city only while the parcel is in it", () => {
+    expect(parcelRoute({ status: "PENDING", ...cities })).toMatchObject({ marker: "NAIROBI", isLineActive: false });
+    expect(parcelRoute({ status: "COLLECTED", ...cities })).toMatchObject({ marker: "NAIROBI", isLineActive: true });
+    expect(parcelRoute({ status: "IN_TRANSIT", ...cities }).marker).toBeUndefined();
+    expect(parcelRoute({ status: "FAILED", ...cities }).marker).toBeUndefined();
+    expect(parcelRoute({ status: "OUT_FOR_DELIVERY", ...cities }).marker).toBe("MOMBASA");
   });
 });

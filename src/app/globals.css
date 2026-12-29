@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* The new look has one light theme, so dark styles stop at its edge. */
+/* Dark styles stop at the edge of anything that stays light. */
 @custom-variant dark (&:is([data-theme="dark"] *):not(.look, .look *));
 
 @theme inline {
@@ -11,18 +11,6 @@
   --font-sans: var(--font-body);
   --font-heading: var(--font-heading);
   --font-mono: var(--font-geist-mono);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -56,124 +44,68 @@
   --shadow-xl: var(--shadow-level-xl);
 }
 
-:root {
-  --background: #F7F9FF;
-  --foreground: #0D1B2A;
+/* Yellow line on a satellite map. Public pages and full screen dialogs carry .look, so they stay light in dark mode. */
+:root,
+.look {
+  --background: #EEF2EC;
+  --foreground: #10231C;
   --surface: #FFFFFF;
   --card: #FFFFFF;
-  --card-foreground: #0D1B2A;
+  --card-foreground: #10231C;
   --popover: #FFFFFF;
-  --popover-foreground: #0D1B2A;
-  --primary: #1A6BFF;
-  --primary-foreground: #FFFFFF;
-  --navy: #0A3D8F;
-  --secondary: #E8F0FE;
-  --secondary-foreground: #0A3D8F;
-  --muted: #EEF2FB;
-  --muted-foreground: #6B7A99;
-  --accent: #E8F0FE;
-  --accent-foreground: #0A3D8F;
-  --destructive: #EF4444;
-  --success: #22C55E;
-  --warning: #F59E0B;
-  --info: #2563EB;
-  --border: #E3E9F7;
-  --input: #E3E9F7;
-  --ring: #1A6BFF;
-  --chart-1: #1A6BFF;
-  --chart-2: #22C55E;
-  --chart-3: #F59E0B;
-  --chart-4: #0A3D8F;
-  --chart-5: #EF4444;
-  --radius-card: 16px;
-  --radius-element: 8px;
-  --shadow-level-sm: 0 1px 2px rgba(26, 107, 255, 0.06);
-  --shadow-level-md: 0 4px 24px rgba(26, 107, 255, 0.08);
-  --shadow-level-lg: 0 8px 32px rgba(26, 107, 255, 0.12);
-  --shadow-level-xl: 0 16px 48px rgba(26, 107, 255, 0.16);
-  --sidebar: #FFFFFF;
-  --sidebar-foreground: #0D1B2A;
-  --sidebar-primary: #1A6BFF;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #E8F0FE;
-  --sidebar-accent-foreground: #0A3D8F;
-  --sidebar-border: #E3E9F7;
-  --sidebar-ring: #1A6BFF;
+  --popover-foreground: #10231C;
+  --primary: #FFC629;
+  --primary-foreground: #10231C;
+  --navy: #07301F;
+  --secondary: #0B4A39;
+  --secondary-foreground: #FFFFFF;
+  --muted: #EEF2EC;
+  --muted-foreground: #52635B;
+  --accent: #FFF3CC;
+  --accent-foreground: #10231C;
+  --destructive: #B3261E;
+  --success: #0B6B47;
+  --warning: #8A5A00;
+  --info: #1D5E8C;
+  --border: #DDE5DF;
+  --input: #7F9288;
+  --ring: #0B4A39;
+  --chart-1: #0B4A39;
+  --radius-card: 22px;
+  --radius-element: 14px;
+  --shadow-level-sm: 0 1px 2px rgba(3, 26, 19, 0.08);
+  --shadow-level-md: 0 6px 20px rgba(3, 26, 19, 0.12);
+  --shadow-level-lg: 0 14px 34px rgba(3, 26, 19, 0.2);
+  --shadow-level-xl: 0 14px 34px rgba(3, 26, 19, 0.34);
+  color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --background: #0D1B2A;
-  --foreground: #F7F9FF;
-  --surface: #142236;
-  --card: #142236;
-  --card-foreground: #F7F9FF;
-  --popover: #142236;
-  --popover-foreground: #F7F9FF;
-  --primary: #4C8DFF;
-  --primary-foreground: #0A1526;
-  --navy: #1E3A8A;
-  --secondary: #1E3A8A;
-  --secondary-foreground: #E8F0FE;
-  --muted: #1A2942;
-  --muted-foreground: #8F9CAE;
-  --accent: #1E3A8A;
-  --accent-foreground: #E8F0FE;
-  --destructive: #F87171;
-  --success: #4ADE80;
-  --warning: #FBBF24;
-  --info: #60A5FA;
-  --border: rgba(247, 249, 255, 0.1);
-  --input: rgba(247, 249, 255, 0.14);
-  --ring: #4C8DFF;
-  --chart-1: #4C8DFF;
-  --chart-2: #4ADE80;
-  --chart-3: #FBBF24;
-  --chart-4: #93C5FD;
-  --chart-5: #F87171;
-  --shadow-level-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-level-md: 0 4px 24px rgba(0, 0, 0, 0.4);
-  --shadow-level-lg: 0 8px 32px rgba(0, 0, 0, 0.6);
-  --shadow-level-xl: 0 16px 48px rgba(0, 0, 0, 0.7);
-  --sidebar: #142236;
-  --sidebar-foreground: #F7F9FF;
-  --sidebar-primary: #4C8DFF;
-  --sidebar-primary-foreground: #0A1526;
-  --sidebar-accent: #1E3A8A;
-  --sidebar-accent-foreground: #E8F0FE;
-  --sidebar-border: rgba(247, 249, 255, 0.1);
-  --sidebar-ring: #4C8DFF;
+  --background: #0A1D16;
+  --foreground: #EEF5F0;
+  --surface: #122C22;
+  --card: #122C22;
+  --card-foreground: #EEF5F0;
+  --popover: #17352A;
+  --popover-foreground: #EEF5F0;
+  --secondary: #1F6B53;
+  --muted: #1A3B2F;
+  --muted-foreground: #A9BDB3;
+  --accent: #3B3617;
+  --accent-foreground: #FFE9A3;
+  --destructive: #FF9B91;
+  --success: #7FD6AE;
+  --warning: #FFD15C;
+  --info: #8FC7F0;
+  --border: #24493C;
+  --input: #64857A;
+  --ring: #FFC629;
+  --chart-1: #FFC629;
+  color-scheme: dark;
 }
 
 @layer base {
-  /* The new look: yellow line on a satellite map. Screens move to it one by one through <Look>. */
   .look {
-    --font-heading: var(--font-bricolage);
-    --font-body: var(--font-figtree);
-    --background: #EEF2EC;
-    --foreground: #10231C;
-    --surface: #FFFFFF;
-    --card: #FFFFFF;
-    --card-foreground: #10231C;
-    --popover: #FFFFFF;
-    --popover-foreground: #10231C;
-    --primary: #FFC629;
-    --primary-foreground: #10231C;
-    --navy: #07301F;
-    --secondary: #0B4A39;
-    --secondary-foreground: #FFFFFF;
-    --muted: #EEF2EC;
-    --muted-foreground: #52635B;
-    --accent: #FFF3CC;
-    --accent-foreground: #10231C;
-    --destructive: #B3261E;
-    --success: #0B4A39;
-    --border: #DDE5DF;
-    --input: #7F9288;
-    --ring: #0B4A39;
-    --radius-card: 22px;
-    --radius-element: 14px;
-    color-scheme: light;
-    font-family: var(--font-figtree), sans-serif;
     background: var(--background);
     color: var(--foreground);
   }
@@ -202,60 +134,15 @@
     }
   }
 
-  @keyframes float {
-    0%, 100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-12px);
-    }
-  }
-
-  .animate-float {
-    animation: float 6s ease-in-out infinite;
-  }
-
-  @keyframes fade-up {
+  @keyframes draw-line {
     from {
-      opacity: 0;
-      transform: translateY(12px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
+      stroke-dashoffset: 1;
     }
   }
 
-  .animate-fade-up {
-    animation: fade-up 0.6s ease-out both;
-  }
-
-  @keyframes marquee {
-    from {
-      transform: translateX(0);
-    }
-    to {
-      transform: translateX(-50%);
-    }
-  }
-
-  .animate-marquee {
-    animation: marquee 28s linear infinite;
-  }
-
-  @keyframes pulse-ring {
-    0% {
-      transform: scale(0.9);
-      opacity: 0.7;
-    }
-    80%, 100% {
-      transform: scale(1.8);
-      opacity: 0;
-    }
-  }
-
-  .animate-pulse-ring {
-    animation: pulse-ring 2.2s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+  .animate-draw-line {
+    stroke-dasharray: 1;
+    animation: draw-line 1.8s cubic-bezier(0.3, 0, 0.2, 1) both;
   }
 
   .scrollbar-none {
@@ -269,7 +156,8 @@
 }
 
 /* Messages: an icon in a tinted circle, a close button on the right and a line that counts down. */
-[data-sonner-toaster][data-sonner-theme] {
+/* Sonner adds its own styles after these, so the selector has to be more specific. */
+html [data-sonner-toaster][data-sonner-theme] {
   --normal-bg: var(--popover);
   --normal-border: var(--border);
   --normal-text: var(--popover-foreground);

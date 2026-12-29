@@ -6,8 +6,7 @@ import { Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
 import { homeForRole, roleForPath } from "@/lib/auth/roles";
 import { Button } from "@/components/ui/button";
-import { Navbar } from "@/components/shared/navbar";
-import { SidebarNav } from "@/components/shared/sidebar-nav";
+import { AppHeader } from "@/components/shared/app-header";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, isHydrated, isUnreachable, retry } = useAuth();
@@ -48,14 +47,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="flex min-h-screen flex-1">
-      <aside className="hidden w-56 shrink-0 border-r border-border bg-card p-4 md:block print:hidden">
-        <SidebarNav role={user.role} />
-      </aside>
-      <div className="flex flex-1 flex-col">
-        <Navbar role={user.role} />
-        <main className="flex-1 bg-background p-4 sm:p-6 print:bg-white print:p-0">{children}</main>
-      </div>
+    <div className="flex min-h-dvh flex-1 flex-col">
+      <AppHeader user={user} />
+      <main className="flex-1 px-4 py-6 sm:px-7 print:bg-white print:p-0">{children}</main>
     </div>
   );
 }

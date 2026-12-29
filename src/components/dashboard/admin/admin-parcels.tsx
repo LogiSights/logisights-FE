@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { rankDrivers } from "@/lib/admin/drivers";
 import { useAction } from "@/hooks/use-action";
 import { api } from "@/lib/api/client";
 import { useApi } from "@/lib/api/use-api";
@@ -38,13 +39,7 @@ function AssignDriver({ item, onDone }: { item: AdminParcel; onDone: () => void 
 
   if (!drivers) return <LoadState error={error} onRetry={reload} />;
 
-  const isNearby = (driver: AdminDriver) => driver.available && driver.baseCity === item.parcel.originCity;
-  const ranked = drivers.toSorted(
-    (a, b) =>
-      Number(isNearby(b)) - Number(isNearby(a)) ||
-      Number(b.available) - Number(a.available) ||
-      a.openParcels - b.openParcels
-  );
+  const ranked = rankDrivers(drivers, item.parcel.originCity);
 
   async function handleAssign() {
     const driver = drivers?.find(({ id }) => id === driverId);
@@ -59,7 +54,7 @@ function AssignDriver({ item, onDone }: { item: AdminParcel; onDone: () => void 
     <div className="flex flex-col gap-2">
       <Label htmlFor="driver">Driver</Label>
       {item.autoAssigned && (
-        <p className="text-sm text-muted-foreground">Picked automatically. You can change it until collection.</p>
+        <p className="text-[15px] text-muted-foreground">Picked automatically. You can change it until collection.</p>
       )}
       <OptionsSelect
         id="driver"
@@ -164,7 +159,7 @@ export function AdminParcels() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-heading text-xl font-semibold">Parcels</h1>
+      <h1 className="font-heading text-[32px] leading-tight font-extrabold tracking-tight">Parcels</h1>
 
       <AutoAssign />
       <FlaggedParcels />
@@ -214,7 +209,7 @@ export function AdminParcels() {
             getRowId={({ parcel }) => parcel.id}
             emptyMessage={needsDriver ? "Every paid parcel has a driver." : "No parcels match your filters."}
           />
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <div className="flex items-center justify-between text-[15px] text-muted-foreground">
             <span>
               {data.total} {data.total === 1 ? "parcel" : "parcels"}
             </span>
@@ -248,7 +243,7 @@ export function AdminParcels() {
           <>
             <div className="flex items-center justify-between">
               <StatusBadge status={current.parcel.status} />
-              <span className="text-xs text-muted-foreground">{current.parcel.paid ? "Paid" : "Not paid"}</span>
+              <span className="text-sm text-muted-foreground">{current.parcel.paid ? "Paid" : "Not paid"}</span>
             </div>
             <DetailSection title="Shipment">
               <DetailFieldGrid>
@@ -271,7 +266,7 @@ export function AdminParcels() {
               ) : current.parcel.paid ? (
                 <AssignDriver key={current.parcel.id} item={current} onDone={handleChanged} />
               ) : (
-                <p className="text-sm text-muted-foreground">A driver can be assigned once it is paid.</p>
+                <p className="text-[15px] text-muted-foreground">A driver can be assigned once it is paid.</p>
               )}
             </DetailSection>
             {NEXT_STATUSES[current.parcel.status].length > 0 && (
