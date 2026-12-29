@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function TrackPage() {
   return (
     <TrackingShell>
-      <h1 className="text-[34px] leading-[1.03] font-extrabold tracking-tight lg:text-[44px]">Track a parcel</h1>
+      <h1 className="text-[26px] leading-[1.03] font-extrabold tracking-tight lg:text-[32px]">Track a parcel</h1>
       <TrackForm />
     </TrackingShell>
   );

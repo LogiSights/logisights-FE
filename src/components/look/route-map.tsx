@@ -1,5 +1,5 @@
 import { CITY_LABELS } from "@/lib/labels";
-import { CITY_POINTS, MAP_SIZE, WIDE_MAP, mapView, roadsBetween, type Padding } from "@/lib/map/kenya";
+import { CITY_POINTS, MAP_SIZE, WIDE_MAP, mapView, roadBetween, type Padding } from "@/lib/map/kenya";
 import { cn } from "@/lib/utils";
 import type { City } from "@/types/models";
 
@@ -10,6 +10,8 @@ const LABEL_OFFSET: Record<City, { x: number; y: number; anchor: "start" | "midd
   NAIROBI: { x: 16, y: -8, anchor: "start" },
   MOMBASA: { x: -18, y: 7, anchor: "end" },
 };
+
+const isLongest = ({ from, to }: { from: City; to: City }) => from !== to && from !== "NAIROBI" && to !== "NAIROBI";
 
 /**
  * A satellite photo with the real road between two cities. It shows the route, never a live position.
@@ -26,6 +28,8 @@ export function RouteMap({
   hasLabels = true,
   isWide = false,
   isDrawn = false,
+  hasVan = false,
+  frame,
   align = "xMidYMid",
 }: {
   from: City;
@@ -41,14 +45,20 @@ export function RouteMap({
   hasLabels?: boolean;
   /** Uses the photo that reaches far enough for the full width of a window. */
   isWide?: boolean;
-  /** Draws the line in when the page opens. */
+  /** Leaves the line for DrawnRouteMap to draw in. */
   isDrawn?: boolean;
+  /** A dot at the end of the line. Only for showing how it works, never for a real parcel. */
+  hasVan?: boolean;
+  /** Keeps the map still on these two cities while the route changes. */
+  frame?: { from: City; to: City };
   align?: "xMidYMid" | "xMaxYMid" | "xMidYMin";
 }) {
-  const view = mapView(from, to, padding);
-  const roads = roadsBetween(from, to);
+  const shown = frame ?? { from, to };
+  const view = mapView(shown.from, shown.to, padding);
+  const network = roadBetween(shown.from, shown.to);
+  const road = roadBetween(from, to);
   const unit = Math.max(view.width / size.width, view.height / size.height);
-  const cities = [...new Set<City>(roads.length === 2 ? [from, "NAIROBI", to] : [from, to])];
+  const cities = [...new Set<City>(isLongest(shown) ? [shown.from, "NAIROBI", shown.to] : [shown.from, shown.to])];
 
   return (
     <div aria-hidden="true" className={cn("overflow-hidden bg-[#0D4F3E]", className)}>
@@ -63,19 +73,18 @@ export function RouteMap({
           <image href="/maps/kenya.webp" {...MAP_SIZE} preserveAspectRatio="none" />
         )}
         <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-          {roads.map((road) => (
-            <path key={road} d={road} stroke={DARK} strokeWidth={11 * unit} />
-          ))}
-          {roads.map((road) => (
+          {network && <path d={network} stroke={DARK} strokeWidth={11 * unit} />}
+          {network && frame && <path d={network} stroke="#FFFFFF" strokeWidth={3 * unit} />}
+          {road && (
             <path
-              key={road}
               d={road}
               pathLength={isDrawn ? 1 : undefined}
-              className={isDrawn ? "animate-draw-line" : undefined}
+              // Hidden until it is drawn in. People who ask for less motion see it at once.
+              className={isDrawn ? "route-line [stroke-dasharray:1] motion-safe:[stroke-dashoffset:1]" : undefined}
               stroke={isLineActive ? YELLOW : "#FFFFFF"}
               strokeWidth={(isLineActive ? 6 : 4) * unit}
             />
-          ))}
+          )}
         </g>
         {cities.map((city) => {
           const { x, y } = CITY_POINTS[city];
@@ -107,6 +116,17 @@ export function RouteMap({
             </g>
           );
         })}
+        {hasVan && (
+          <circle
+            className="route-van"
+            cx={CITY_POINTS[to].x}
+            cy={CITY_POINTS[to].y}
+            r={12 * unit}
+            fill={YELLOW}
+            stroke={DARK}
+            strokeWidth={6 * unit}
+          />
+        )}
       </svg>
     </div>
   );

@@ -49,12 +49,12 @@ export function AuthShell({
         />
         <Link
           href="/"
-          className="absolute top-5 left-5 rounded-md font-heading text-[25px] font-extrabold tracking-tight outline-offset-4 focus-visible:outline-3 focus-visible:outline-white lg:top-8 lg:left-10"
+          className="absolute top-5 left-5 rounded-md font-heading text-[20px] font-extrabold tracking-tight outline-offset-4 focus-visible:outline-3 focus-visible:outline-white lg:top-8 lg:left-10"
         >
           LogiSight
         </Link>
         <div className="absolute inset-x-10 bottom-4 hidden flex-col items-start gap-4 lg:flex">
-          <p className="max-w-md font-heading text-[40px] leading-[1.05] font-extrabold tracking-tight text-balance">
+          <p className="max-w-md font-heading text-[30px] leading-[1.05] font-extrabold tracking-tight text-balance">
             {headline}
           </p>
           <MapCredit />
@@ -65,10 +65,10 @@ export function AuthShell({
       <main className="flex flex-1 justify-center px-5 py-7 lg:items-center lg:px-10 lg:py-12">
         <div className="flex w-full max-w-[440px] flex-col gap-6">
           <div className="flex flex-col gap-2.5">
-            <h1 className="text-[34px] leading-[1.03] font-extrabold tracking-tight text-balance lg:text-[44px]">
+            <h1 className="text-[26px] leading-[1.03] font-extrabold tracking-tight text-balance lg:text-[32px]">
               {title}
             </h1>
-            {intro && <p className="text-[17px] leading-relaxed text-pretty text-muted-foreground">{intro}</p>}
+            {intro && <p className="text-[15px] leading-relaxed text-pretty text-muted-foreground">{intro}</p>}
           </div>
           {children}
         </div>

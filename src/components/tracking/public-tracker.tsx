@@ -44,14 +44,14 @@ function Steps({ parcel }: { parcel: PublicTracking }) {
             <span
               className={cn(
                 "flex-1",
-                isCurrent ? "text-lg font-extrabold" : "font-semibold",
+                isCurrent ? "text-base font-extrabold" : "font-semibold",
                 !isReached && "text-muted-foreground"
               )}
             >
               {step}
             </span>
             {at && (
-              <time dateTime={at} className="text-[15px] text-muted-foreground">
+              <time dateTime={at} className="text-sm text-muted-foreground">
                 {format(new Date(at), "EEE d MMM, HH:mm")}
               </time>
             )}
@@ -73,8 +73,8 @@ export function PublicTracker({ trackingId }: { trackingId: string }) {
       <TrackingShell reference={trackingId}>
         {error ? (
           <div role="alert" className="flex flex-col gap-5">
-            <h1 className="text-[34px] leading-[1.03] font-extrabold tracking-tight text-balance">{error}</h1>
-            <p className="text-[17px] leading-relaxed text-muted-foreground">
+            <h1 className="text-[26px] leading-[1.03] font-extrabold tracking-tight text-balance">{error}</h1>
+            <p className="text-[15px] leading-relaxed text-muted-foreground">
               Check the tracking ID on the label or in the message we sent you.
             </p>
             <Button size="xl" onClick={reload}>
@@ -85,7 +85,7 @@ export function PublicTracker({ trackingId }: { trackingId: string }) {
             </Link>
           </div>
         ) : (
-          <p role="status" className="text-[17px] text-muted-foreground">
+          <p role="status" className="text-[15px] text-muted-foreground">
             Finding your parcel
           </p>
         )}
@@ -99,19 +99,19 @@ export function PublicTracker({ trackingId }: { trackingId: string }) {
   return (
     <TrackingShell route={parcelRoute(parcel)} reference={parcel.trackingId}>
       <div className="flex flex-col gap-2.5">
-        <h1 className="text-[34px] leading-[1.03] font-extrabold tracking-tight text-balance lg:text-[44px]">
+        <h1 className="text-[26px] leading-[1.03] font-extrabold tracking-tight text-balance lg:text-[32px]">
           {parcelHeadline(parcel)}
         </h1>
-        {estimate && <p className="text-[17px] leading-snug text-pretty">Estimated arrival {estimate}.</p>}
+        {estimate && <p className="text-[15px] leading-snug text-pretty">Estimated arrival {estimate}.</p>}
         {parcel.status === "FAILED" && (
-          <p className="text-[17px] leading-snug text-pretty">
+          <p className="text-[15px] leading-snug text-pretty">
             We will try again. The sender can see what happened.
           </p>
         )}
       </div>
       <Steps parcel={parcel} />
       {parcel.status !== "DELIVERED" && (
-        <p className="rounded-[16px] bg-accent px-4 py-3 text-[15px] leading-relaxed">
+        <p className="rounded-[16px] bg-accent px-4 py-3 text-sm leading-relaxed">
           <strong>Keep your delivery PIN ready.</strong> Give it to the{" "}
           {parcel.toPickupPoint ? "pickup agent" : "driver"} only when they have your parcel in front of you. No
           PIN? Ask the person who sent the parcel.

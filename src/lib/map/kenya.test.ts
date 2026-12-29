@@ -1,25 +1,29 @@
 import { describe, expect, it } from "vitest";
 import type { City } from "@/types/models";
-import { CITY_POINTS, MAP_SIZE, mapView, roadsBetween } from "./kenya";
+import { CITY_POINTS, MAP_SIZE, mapView, roadBetween } from "./kenya";
 
 const CITIES = Object.keys(CITY_POINTS) as City[];
 
-describe("roadsBetween", () => {
-  it("goes through Nairobi between Kisumu and Mombasa, in either direction", () => {
-    expect(roadsBetween("KISUMU", "MOMBASA")).toHaveLength(2);
-    expect(roadsBetween("MOMBASA", "KISUMU")).toEqual(roadsBetween("KISUMU", "MOMBASA"));
+const start = (city: City) => `M${CITY_POINTS[city].x} ${CITY_POINTS[city].y} `;
+const end = (city: City) => ` ${CITY_POINTS[city].x} ${CITY_POINTS[city].y}`;
+
+describe("roadBetween", () => {
+  it.each(CITIES.flatMap((from) => CITIES.filter((to) => to !== from).map((to) => [from, to] as const)))(
+    "runs from %s to %s in one line",
+    (from, to) => {
+      const road = roadBetween(from, to)!;
+      expect(road.startsWith(start(from))).toBe(true);
+      expect(road.endsWith(end(to))).toBe(true);
+      expect(road).toMatch(/^M\d+ \d+( \d+ \d+)+$/);
+    }
+  );
+
+  it("goes through Nairobi between Kisumu and Mombasa", () => {
+    expect(roadBetween("KISUMU", "MOMBASA")).toContain(end("NAIROBI"));
   });
 
-  it("uses one road from Nairobi and none inside a city", () => {
-    expect(roadsBetween("NAIROBI", "KISUMU")).toHaveLength(1);
-    expect(roadsBetween("NAIROBI", "MOMBASA")).toHaveLength(1);
-    expect(roadsBetween("KISUMU", "KISUMU")).toEqual([]);
-  });
-
-  it("starts and ends each road on its city", () => {
-    const [road] = roadsBetween("NAIROBI", "MOMBASA");
-    expect(road.startsWith(`M${CITY_POINTS.NAIROBI.x} ${CITY_POINTS.NAIROBI.y} `)).toBe(true);
-    expect(road.endsWith(` ${CITY_POINTS.MOMBASA.x} ${CITY_POINTS.MOMBASA.y}`)).toBe(true);
+  it("has no road inside a city", () => {
+    expect(roadBetween("KISUMU", "KISUMU")).toBeNull();
   });
 });
 

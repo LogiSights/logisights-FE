@@ -28,9 +28,9 @@ export function HandoverDetails({ parcel }: { parcel: Parcel }) {
     <DetailSection title="For the recipient">
       <DetailField
         label="Delivery PIN"
-        value={<span className="font-heading text-2xl tracking-[0.2em] tabular-nums">{data?.pin ?? "-"}</span>}
+        value={<span className="font-heading text-xl tracking-[0.2em] tabular-nums">{data?.pin ?? "-"}</span>}
       />
-      <p className="text-[15px] text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {!parcel.recipientEmail
           ? "Send this to the recipient. They need it to receive the parcel, and we have no email address for them."
           : parcel.paid

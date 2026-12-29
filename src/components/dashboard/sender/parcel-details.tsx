@@ -43,7 +43,7 @@ export function ParcelDetails({ trackingId, onPaid }: { trackingId: string; onPa
 
       <StatusTimeline {...trackingProgress(parcel, history)} />
 
-      {estimate && <p className="text-[15px]">Estimated arrival {estimate}.</p>}
+      {estimate && <p className="text-sm">Estimated arrival {estimate}.</p>}
 
       {!parcel.paid && parcel.status === "PENDING" && (
         <PaymentPanel parcel={parcel} onPaid={handlePaid} />
@@ -76,7 +76,7 @@ export function ParcelDetails({ trackingId, onPaid }: { trackingId: string; onPa
         <DetailSection title="History">
           <ol className="flex flex-col gap-3">
             {history.toReversed().map((entry) => (
-              <li key={`${entry.createdAt}-${entry.status}`} className="flex flex-col gap-0.5 text-[15px]">
+              <li key={`${entry.createdAt}-${entry.status}`} className="flex flex-col gap-0.5 text-sm">
                 <span className="font-medium">{STATUS_LABELS[entry.status]}</span>
                 {entry.note && <span className="text-muted-foreground">{entry.note}</span>}
                 <time dateTime={entry.createdAt} className="text-sm text-muted-foreground">

@@ -77,6 +77,10 @@ The colours, fonts and corner sizes live in `src/app/globals.css`. Dashboards fo
 
 Each dashboard opens with `MapHero`: the route that matters most right now, with the next thing to do in a card on top. `AppHeader` holds the sections, the notification bell and the account menu.
 
+Animations use Anime.js through `useAnimations`, which cleans up after itself and does nothing for people who ask their device for less motion. The page must make sense without them.
+
+On the home page a visitor picks the cities and weight first. Those choices travel in the address (`/sender/book?from=&to=&kg=`) through registering or signing in, and fill in the booking form.
+
 `RouteMap` draws the real road between two cities over `public/maps/kenya.webp`, a satellite photo from EOxCloudless 2016 (CC BY 4.0, Copernicus Sentinel data). The roads come from OpenStreetMap. Both licences require a credit, so show `MapCredit` with every map. `kenya-wide.webp` covers more ground with less detail, for maps as wide as the window. The main photo has about 700 m per pixel, which suits city-to-city routes and not streets.
 
 ## Notifications

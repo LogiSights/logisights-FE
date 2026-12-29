@@ -11,6 +11,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for how this frontend fits together with 
 - [shadcn/ui](https://ui.shadcn.com) on top of Radix primitives
 - [lucide-react](https://lucide.dev) for icons
 - [Recharts](https://recharts.org) for analytics charts
+- [Anime.js](https://animejs.com) for animation
 - [React Hook Form](https://react-hook-form.com) + [Zod](https://zod.dev) for form validation
 - [Sonner](https://sonner.emilkowal.ski) for toasts
 
@@ -49,7 +50,7 @@ src/
     server/       session cookie and API proxy helpers
     utils.ts
   types/          shared domain models
-  hooks/          theme and API action hooks
+  hooks/          theme, API action and animation hooks
 ```
 
 ## Roles

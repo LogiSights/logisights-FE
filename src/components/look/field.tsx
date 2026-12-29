@@ -31,7 +31,7 @@ export function Field({
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={note ? `${id}-note` : undefined}
-        className={cn("h-13 rounded-[14px] border-2 bg-card px-4 text-[17px] md:text-[17px]", className)}
+        className={cn("h-13 rounded-[14px] border-2 bg-card px-4 text-base md:text-[15px]", className)}
         {...props}
       />
       {note && (

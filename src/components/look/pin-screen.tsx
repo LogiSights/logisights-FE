@@ -117,7 +117,7 @@ export function PinScreen({
           {status === "done" ? (
             <div className="flex flex-1 flex-col bg-primary px-5 pt-7 pb-8">
               <p className="font-bold">{trackingId}</p>
-              <Dialog.Title className="mt-16 font-heading text-[64px] leading-[.95] font-extrabold tracking-tighter">
+              <Dialog.Title className="mt-16 font-heading text-[42px] leading-[.95] font-extrabold tracking-tighter">
                 {doneTitle}
               </Dialog.Title>
               <Dialog.Description role="status" className="mt-4 mb-10 text-[19px] leading-snug">
@@ -154,7 +154,7 @@ export function PinScreen({
                 <Dialog.Title className="mt-5 font-heading text-[38px] leading-[1.02] font-extrabold tracking-tight text-balance">
                   {title}
                 </Dialog.Title>
-                <Dialog.Description role="status" className="mt-3 mb-6 text-[17px] leading-snug text-pretty">
+                <Dialog.Description role="status" className="mt-3 mb-6 text-[15px] leading-snug text-pretty">
                   {message}
                 </Dialog.Description>
                 <div className="mt-auto">
@@ -168,10 +168,10 @@ export function PinScreen({
               <div className="flex flex-1 flex-col gap-3.5 px-5 pt-4.5 pb-3.5">
                 {isLocked ? (
                   <>
-                    <h3 className="pt-2 text-[25px] leading-tight font-extrabold tracking-tight">
+                    <h3 className="pt-2 text-[20px] leading-tight font-extrabold tracking-tight">
                       Keep the parcel with you
                     </h3>
-                    <p className="text-[17px] leading-relaxed text-muted-foreground">
+                    <p className="text-[15px] leading-relaxed text-muted-foreground">
                       Ask {firstName} to check the PIN in their messages, or to get it from the person who sent
                       the parcel.
                     </p>
@@ -189,7 +189,7 @@ export function PinScreen({
                           onClick={() => handleKey(key)}
                           className={cn(
                             "min-h-13 rounded-[16px] font-bold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring active:bg-border",
-                            key.length === 1 ? "bg-muted font-heading text-[29px]" : "text-[17px]"
+                            key.length === 1 ? "bg-muted font-heading text-[29px]" : "text-[15px]"
                           )}
                         >
                           {key}

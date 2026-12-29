@@ -36,12 +36,12 @@ function FocusCard({ parcel, onOpen }: { parcel: Parcel; onOpen: () => void }) {
   const needsPayment = isUnpaid(parcel);
   return (
     <HeroCard>
-      <div className="flex justify-between gap-3 text-[15px] text-muted-foreground">
+      <div className="flex justify-between gap-3 text-sm text-muted-foreground">
         <span className="font-bold">{parcel.trackingId}</span>
         <span>For {parcel.recipientName}</span>
       </div>
       <HeroTitle>{needsPayment ? "Pay to send this parcel" : parcelHeadline(parcel)}</HeroTitle>
-      <p className="text-[17px] leading-snug text-pretty">
+      <p className="text-[15px] leading-snug text-pretty">
         {destinationOf(parcel)}.{estimate && !needsPayment && ` Estimated arrival ${estimate}.`}
       </p>
       <StatusTimeline {...trackingProgress(parcel)} />
@@ -133,7 +133,7 @@ export function SenderDashboard() {
             ) : (
               <HeroCard>
                 <HeroTitle>Where is your next parcel going?</HeroTitle>
-                <p className="text-[17px] leading-snug">Send it between Nairobi, Mombasa and Kisumu.</p>
+                <p className="text-[15px] leading-snug">Send it between Nairobi, Mombasa and Kisumu.</p>
                 <Link href="/sender/book" className={buttonVariants({ size: "lg" })}>
                   Book a parcel
                 </Link>
@@ -144,7 +144,7 @@ export function SenderDashboard() {
           <Stats items={toStats(parcels)} />
 
           <div>
-            <h2 className="mb-3 text-2xl font-extrabold tracking-tight">All your parcels</h2>
+            <h2 className="mb-3 text-xl font-extrabold tracking-tight">All your parcels</h2>
             <DataTable
               columns={columns}
               data={filteredParcels}

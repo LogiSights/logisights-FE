@@ -70,7 +70,7 @@ export function AdminDashboard() {
 
       {toApprove > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] bg-accent px-5 py-4 text-accent-foreground">
-          <span className="text-[17px] font-semibold">
+          <span className="text-[15px] font-semibold">
             {toApprove === 1 ? "1 new account needs" : `${toApprove} new accounts need`} your approval.
           </span>
           <Link href="/admin/users" className={buttonVariants()}>
@@ -90,7 +90,7 @@ export function AdminDashboard() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="rounded-[var(--radius-card)] bg-card p-5 lg:col-span-2">
-          <h2 className="mb-3 font-heading text-lg font-bold">Deliveries (last 30 days)</h2>
+          <h2 className="mb-3 font-heading text-base font-bold">Deliveries (last 30 days)</h2>
           <ResponsiveContainer width="100%" height={220}>
             <AreaChart data={deliveryTrend} margin={{ left: -20, right: 8, top: 8, bottom: 0 }}>
               <defs>
@@ -116,24 +116,24 @@ export function AdminDashboard() {
         </div>
 
         <div className="rounded-[var(--radius-card)] bg-card p-5">
-          <h2 className="mb-3 font-heading text-lg font-bold">Parcels by status</h2>
+          <h2 className="mb-3 font-heading text-base font-bold">Parcels by status</h2>
           <BarList items={statusBreakdown} />
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="rounded-[var(--radius-card)] bg-card p-5 lg:col-span-2">
-          <h2 className="mb-3 font-heading text-lg font-bold">Parcels by destination</h2>
+          <h2 className="mb-3 font-heading text-base font-bold">Parcels by destination</h2>
           <BarList items={topCities} />
         </div>
 
         <div className="rounded-[var(--radius-card)] bg-card p-5">
-          <h2 className="mb-3 font-heading text-lg font-bold">System health</h2>
+          <h2 className="mb-3 font-heading text-base font-bold">System health</h2>
           <ul className="flex flex-col gap-3">
             {health.data.map(({ name, status, detail }) => {
               const { label, icon: Icon, color } = SERVICE_STATES[status];
               return (
-                <li key={name} className="flex items-start gap-2 text-[15px]">
+                <li key={name} className="flex items-start gap-2 text-sm">
                   <Icon size={16} className={`mt-0.5 shrink-0 ${color}`} aria-hidden="true" />
                   <span className="flex flex-col">
                     {name}

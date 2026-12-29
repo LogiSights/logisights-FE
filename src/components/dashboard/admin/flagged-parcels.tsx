@@ -24,15 +24,15 @@ export function FlaggedParcels() {
   return (
     <section className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-warning/50 bg-card p-4">
       <div>
-        <h2 className="font-heading text-lg font-bold">Worth a check ({flags.length})</h2>
-        <p className="text-[15px] text-muted-foreground">
+        <h2 className="font-heading text-base font-bold">Worth a check ({flags.length})</h2>
+        <p className="text-sm text-muted-foreground">
           These bookings look unusual. They are not blocked. Clear each one once you have checked it.
         </p>
       </div>
       <ul className="flex flex-col divide-y divide-border">
         {flags.map((flag) => (
           <li key={flag.parcel.id} className="flex flex-wrap items-center justify-between gap-3 py-3 last:pb-0">
-            <div className="flex min-w-0 flex-col gap-0.5 text-[15px]">
+            <div className="flex min-w-0 flex-col gap-0.5 text-sm">
               <span className="font-medium">
                 {flag.parcel.trackingId}, {CITY_LABELS[flag.parcel.originCity]} to {CITY_LABELS[flag.parcel.city]}
               </span>

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm, useWatch, Controller, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
@@ -20,6 +20,7 @@ import {
 import { api, errorMessage } from "@/lib/api/client";
 import { useApi } from "@/lib/api/use-api";
 import { CITY_LABELS, PARCEL_TYPE_LABELS } from "@/lib/labels";
+import { readBookingStart } from "@/lib/sender/booking-start";
 import {
   bookingSchema,
   estimateCost,
@@ -91,6 +92,7 @@ function SelectField({
 
 export function BookingWizard() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [step, setStep] = useState(0);
   const [booked, setBooked] = useState<Parcel | null>(null);
 
@@ -115,6 +117,7 @@ export function BookingWizard() {
       city: "NAIROBI",
       pickupPointId: "",
       address: "",
+      ...readBookingStart(searchParams),
     },
   });
 
@@ -156,7 +159,7 @@ export function BookingWizard() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-heading text-[32px] leading-tight font-extrabold tracking-tight">Book a parcel</h1>
+      <h1 className="font-heading text-[25px] leading-tight font-extrabold tracking-tight">Book a parcel</h1>
 
       <ol className="flex items-center gap-2">
         {STEPS.map((label, index) => (
@@ -190,7 +193,7 @@ export function BookingWizard() {
 
       {booked ? (
         <div className="flex flex-col gap-4 rounded-[var(--radius-card)] bg-card p-4 sm:p-6">
-          <p role="status" className="text-[15px]">
+          <p role="status" className="text-sm">
             Parcel <span className="font-semibold">{booked.trackingId}</span> is booked. We collect
             it once it is paid.
           </p>
@@ -305,12 +308,12 @@ export function BookingWizard() {
           {step === REVIEW_STEP && (
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between rounded-[var(--radius-element)] bg-muted p-3">
-                <span className="text-[15px] text-muted-foreground">Cost</span>
-                <span className="font-heading text-lg font-semibold">
+                <span className="text-sm text-muted-foreground">Cost</span>
+                <span className="font-heading text-base font-semibold">
                   Ksh {estimateCost(values.weight).toLocaleString()}
                 </span>
               </div>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[15px]">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                 <dt className="text-muted-foreground">Route</dt>
                 <dd>
                   {CITY_LABELS[values.originCity]} to {CITY_LABELS[values.city]}

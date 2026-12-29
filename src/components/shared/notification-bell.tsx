@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell } from "lucide-react";
+import { animate } from "animejs";
 import { toast } from "sonner";
 import { buttonVariants } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
@@ -21,6 +22,7 @@ export function NotificationBell({ className }: { className?: string }) {
   const router = useRouter();
   const { data: inbox, reload } = useApi<Inbox>("/notifications?size=20", REFRESH_MS);
   const lastSeen = useRef<Inbox | null>(null);
+  const bell = useRef<SVGSVGElement>(null);
   const unread = inbox?.unread ?? 0;
 
   useEffect(() => {
@@ -30,7 +32,11 @@ export function NotificationBell({ className }: { className?: string }) {
 
   useEffect(() => {
     if (!inbox) return;
-    for (const { id, title, body, link } of newArrivals(lastSeen.current, inbox).slice(-MAX_MESSAGES)) {
+    const arrivals = newArrivals(lastSeen.current, inbox);
+    if (arrivals.length > 0 && bell.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      animate(bell.current, { rotate: [0, 18, -15, 10, -6, 0], duration: 900, ease: "inOut(2)" });
+    }
+    for (const { id, title, body, link } of arrivals.slice(-MAX_MESSAGES)) {
       toast.info(title, {
         id,
         description: body,
@@ -53,7 +59,7 @@ export function NotificationBell({ className }: { className?: string }) {
       aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
       className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "relative", className)}
     >
-      <Bell size={18} aria-hidden="true" />
+      <Bell ref={bell} size={18} className="origin-top" aria-hidden="true" />
       {unread > 0 && (
         <span
           aria-hidden="true"

@@ -34,7 +34,7 @@ export function TrackingShell({
         <div className="absolute inset-x-5 top-5 flex items-baseline justify-between gap-4 lg:inset-x-10 lg:top-8">
           <Link
             href="/"
-            className="rounded-md font-heading text-[22px] font-extrabold tracking-tight outline-offset-4 focus-visible:outline-3 focus-visible:outline-white lg:text-[25px]"
+            className="rounded-md font-heading text-[19px] font-extrabold tracking-tight outline-offset-4 focus-visible:outline-3 focus-visible:outline-white lg:text-[20px]"
           >
             LogiSight
           </Link>

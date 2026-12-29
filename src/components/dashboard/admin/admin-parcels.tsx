@@ -54,7 +54,7 @@ function AssignDriver({ item, onDone }: { item: AdminParcel; onDone: () => void 
     <div className="flex flex-col gap-2">
       <Label htmlFor="driver">Driver</Label>
       {item.autoAssigned && (
-        <p className="text-[15px] text-muted-foreground">Picked automatically. You can change it until collection.</p>
+        <p className="text-sm text-muted-foreground">Picked automatically. You can change it until collection.</p>
       )}
       <OptionsSelect
         id="driver"
@@ -159,7 +159,7 @@ export function AdminParcels() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-heading text-[32px] leading-tight font-extrabold tracking-tight">Parcels</h1>
+      <h1 className="font-heading text-[25px] leading-tight font-extrabold tracking-tight">Parcels</h1>
 
       <AutoAssign />
       <FlaggedParcels />
@@ -209,7 +209,7 @@ export function AdminParcels() {
             getRowId={({ parcel }) => parcel.id}
             emptyMessage={needsDriver ? "Every paid parcel has a driver." : "No parcels match your filters."}
           />
-          <div className="flex items-center justify-between text-[15px] text-muted-foreground">
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
             <span>
               {data.total} {data.total === 1 ? "parcel" : "parcels"}
             </span>
@@ -266,7 +266,7 @@ export function AdminParcels() {
               ) : current.parcel.paid ? (
                 <AssignDriver key={current.parcel.id} item={current} onDone={handleChanged} />
               ) : (
-                <p className="text-[15px] text-muted-foreground">A driver can be assigned once it is paid.</p>
+                <p className="text-sm text-muted-foreground">A driver can be assigned once it is paid.</p>
               )}
             </DetailSection>
             {NEXT_STATUSES[current.parcel.status].length > 0 && (
