@@ -31,7 +31,7 @@ export function trackingProgress(
   const reached = failed
     ? (history.findLast((entry) => entry.status !== "FAILED")?.status ?? "PENDING")
     : parcel.status;
-  // On its way to a pickup point, a parcel out for delivery is still in transit.
+  // A parcel that has arrived in the city, or is on its way to a pickup point, is still in transit.
   const step = statuses.includes(reached) ? reached : "IN_TRANSIT";
   return {
     statuses,
@@ -50,6 +50,7 @@ export function parcelHeadline(parcel: Tracked & Pick<Parcel, "city">): string {
     PENDING: "Your parcel is booked",
     COLLECTED: "We have your parcel",
     IN_TRANSIT: `Your parcel is on its way to ${CITY_LABELS[parcel.city]}`,
+    ARRIVED: `Your parcel has arrived in ${CITY_LABELS[parcel.city]}`,
     OUT_FOR_DELIVERY: goesToPickupPoint(parcel)
       ? "Your parcel is on its way to the pickup point"
       : "Your parcel is out for delivery",

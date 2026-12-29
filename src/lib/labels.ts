@@ -10,6 +10,7 @@ export const STATUS_LABELS: Record<ParcelStatus, string> = {
   PENDING: "Pending",
   COLLECTED: "Collected",
   IN_TRANSIT: "In transit",
+  ARRIVED: "Arrived",
   OUT_FOR_DELIVERY: "Out for delivery",
   READY_FOR_PICKUP: "Ready for pickup",
   DELIVERED: "Delivered",

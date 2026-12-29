@@ -7,6 +7,7 @@ const STATUS_STYLES: Record<ParcelStatus, string> = {
   PENDING: "bg-warning/15 text-warning border-warning/30",
   COLLECTED: "bg-info/15 text-info border-info/30",
   IN_TRANSIT: "bg-info/15 text-info border-info/30",
+  ARRIVED: "bg-warning/15 text-warning border-warning/30",
   OUT_FOR_DELIVERY: "bg-info/15 text-info border-info/30",
   READY_FOR_PICKUP: "bg-warning/15 text-warning border-warning/30",
   DELIVERED: "bg-success/15 text-success border-success/30",

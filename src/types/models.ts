@@ -21,6 +21,7 @@ export type ParcelStatus =
   | "PENDING"
   | "COLLECTED"
   | "IN_TRANSIT"
+  | "ARRIVED"
   | "OUT_FOR_DELIVERY"
   | "READY_FOR_PICKUP"
   | "DELIVERED"
@@ -45,11 +46,19 @@ export interface Parcel {
   costKes: number;
   paid: boolean;
   driverId: string | null;
+  /** Who should take it over in the destination city, until they confirm they have it. */
+  nextDriverId: string | null;
+  handedOver: boolean;
   /** When it should arrive. Null when there is not enough data for its route. */
   estimatedFrom: string | null;
   estimatedTo: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface DriverTask extends Parcel {
+  /** The other driver, while a parcel waits to change hands. `taking` means this driver receives it. */
+  handover: { taking: boolean; name: string; phone: string } | null;
 }
 
 /** What anyone with the tracking ID may see. */
@@ -120,6 +129,7 @@ export interface AdminParcel {
   parcel: Parcel;
   senderName: string | null;
   driverName: string | null;
+  nextDriverName: string | null;
   autoAssigned: boolean;
 }
 

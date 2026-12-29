@@ -94,3 +94,7 @@ The API keeps an inbox per person. `NotificationBell` checks it every 20 seconds
 - **Delivery PIN.** Only the sender's page shows it. Drivers and pickup agents type it on `PinScreen`, and the API decides whether it is right. An admin can mark a parcel delivered without it, but must give a reason.
 - **Labels.** The QR code holds the public tracking link, so a recipient can scan it too. The label leaves out phone numbers.
 - **Scanning.** `ScanDialog` explains why before the browser asks for the camera. Typing the tracking ID always works. Browsers allow the camera only on HTTPS and on `localhost`.
+
+## Changing drivers between cities
+
+A home delivery in another city changes drivers there. The rules for who acts next live in `lib/parcel-status.ts`, which mirrors the API: the first driver marks the parcel arrived, a driver in that city presses "I have it", and only then can it go to the door. `GET /driver/tasks` adds `handover` with the other driver's name and phone while they need to meet.

@@ -10,6 +10,7 @@ import { isNearby, rankDrivers } from "@/lib/admin/drivers";
 import { api } from "@/lib/api/client";
 import { useApi } from "@/lib/api/use-api";
 import { CITY_LABELS, destinationOf, PARCEL_TYPE_LABELS } from "@/lib/labels";
+import { driverCity } from "@/lib/parcel-status";
 import { WHOLE_NETWORK } from "@/lib/sender/tracking";
 import { cn } from "@/lib/utils";
 import type { AdminDriver, AdminParcelPage, Parcel } from "@/types/models";
@@ -20,7 +21,7 @@ const SHOWN = 3;
 const routeName = ({ originCity, city }: Parcel) =>
   originCity === city ? `Within ${CITY_LABELS[city]}` : `${CITY_LABELS[originCity]} to ${CITY_LABELS[city]}`;
 
-/** Paid parcels without a driver on the map, with the best driver for the chosen one. */
+/** Parcels to collect or take over that have no driver, on the map, with the best driver for the chosen one. */
 export function DispatchHero() {
   const waiting = useApi<AdminParcelPage>(`/admin/parcels?needsDriver=true&size=${SHOWN}`, REFRESH_MS);
   const { data: drivers, reload: reloadDrivers } = useApi<AdminDriver[]>("/admin/drivers", REFRESH_MS);
@@ -31,7 +32,12 @@ export function DispatchHero() {
   const total = waiting.data?.total ?? 0;
   const selected = parcels.find(({ id }) => id === selectedId) ?? parcels[0];
   const online = drivers?.filter(({ available }) => available) ?? [];
-  const best = selected && rankDrivers(online, selected.originCity).find((driver) => isNearby(driver, selected.originCity));
+  // The driver who brought a parcel here is not the one to take it over.
+  const best =
+    selected &&
+    rankDrivers(online, driverCity(selected)).find(
+      (driver) => isNearby(driver, driverCity(selected)) && driver.id !== selected.driverId
+    );
 
   async function handleAssign(parcel: Parcel, driver: AdminDriver) {
     await run(
@@ -51,7 +57,7 @@ export function DispatchHero() {
           {!waiting.data
             ? "Today"
             : total === 0
-              ? "Every paid parcel has a driver"
+              ? "Every parcel has a driver"
               : `${total} ${total === 1 ? "parcel is" : "parcels are"} waiting for a driver`}
         </HeroTitle>
         {parcels.length > 0 && (
@@ -72,7 +78,11 @@ export function DispatchHero() {
                     <span>
                       {parcel.weightKg} kg {PARCEL_TYPE_LABELS[parcel.parcelType].toLowerCase()}
                     </span>
-                    <span>Booked {formatDistanceToNowStrict(new Date(parcel.createdAt))} ago</span>
+                    <span>
+                      {parcel.status === "ARRIVED"
+                        ? `Arrived in ${CITY_LABELS[parcel.city]}`
+                        : `Booked ${formatDistanceToNowStrict(new Date(parcel.createdAt))} ago`}
+                    </span>
                   </span>
                 </button>
               </li>
@@ -107,7 +117,7 @@ export function DispatchHero() {
           <h2 className="text-[20px] leading-tight font-extrabold tracking-tight">{routeName(selected)}</h2>
           <p className="text-muted-foreground">
             For {selected.recipientName}, {destinationOf(selected)}.
-            {drivers && !best && ` No driver in ${CITY_LABELS[selected.originCity]} is online.`}
+            {drivers && !best && ` No other driver in ${CITY_LABELS[driverCity(selected)]} is online.`}
           </p>
           <div className="flex gap-2">
             {best && (
