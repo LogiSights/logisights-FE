@@ -64,6 +64,8 @@ src/
 
 Anyone can follow a parcel at `/track`, without an account.
 
+New drivers and pickup agents cannot sign in until an admin approves them on the Users page.
+
 Dashboard routes are gated by role, with the mapping defined in `src/lib/auth/roles.ts`.
 
 ## Scripts

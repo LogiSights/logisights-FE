@@ -24,6 +24,11 @@ export const registerSchema = z
     password: newPassword,
     confirmPassword: z.string().min(1, "Confirm your password"),
     role: z.enum(["SENDER", "DRIVER", "PICKUP"]),
+    baseCity: z.enum(["NAIROBI", "MOMBASA", "KISUMU"]).nullish(),
+  })
+  .refine((data) => data.role !== "DRIVER" || data.baseCity, {
+    message: "Choose the city you will collect parcels in",
+    path: ["baseCity"],
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",

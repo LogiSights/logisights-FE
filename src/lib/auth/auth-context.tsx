@@ -14,6 +14,7 @@ interface AuthContextValue {
   isUnreachable: boolean;
   retry: () => void;
   login: (email: string, password: string) => Promise<User>;
+  /** Signs in too, unless the account has to be approved first. */
   register: (values: RegisterValues) => Promise<User>;
   logout: () => Promise<void>;
 }
@@ -59,13 +60,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(
     async (values: RegisterValues) => {
-      await api("/auth/register", "POST", {
+      const created = await api<User>("/auth/register", "POST", {
         name: values.fullName,
         email: values.email,
         phone: toKenyanPhone(values.phone),
         password: values.password,
         role: values.role,
+        baseCity: values.role === "DRIVER" ? values.baseCity : null,
       });
+      if (created.status === "PENDING") return created;
       return login(values.email, values.password);
     },
     [login]
