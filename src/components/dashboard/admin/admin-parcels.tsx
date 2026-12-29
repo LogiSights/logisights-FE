@@ -16,7 +16,7 @@ import { useAction } from "@/hooks/use-action";
 import { api } from "@/lib/api/client";
 import { useApi } from "@/lib/api/use-api";
 import { CITY_LABELS, destinationOf, STATUS_LABELS } from "@/lib/labels";
-import { NEXT_STATUSES } from "@/lib/parcel-status";
+import { canAssignDriver, chosenDriverId, driverCity, nextStatuses } from "@/lib/parcel-status";
 import { FlaggedParcels } from "./flagged-parcels";
 import { AutoAssign } from "./auto-assign";
 import type { AdminDriver, AdminParcel, AdminParcelPage, City, ParcelStatus } from "@/types/models";
@@ -35,26 +35,37 @@ function driverLabel({ name, baseCity, available, openParcels }: AdminDriver) {
 function AssignDriver({ item, onDone }: { item: AdminParcel; onDone: () => void }) {
   const { data: drivers, error, reload } = useApi<AdminDriver[]>("/admin/drivers");
   const { run, isBusy } = useAction();
-  const [driverId, setDriverId] = useState<string | null>(item.parcel.driverId);
+  const { parcel } = item;
+  const chosenId = chosenDriverId(parcel);
+  const isTakeover = parcel.status === "ARRIVED";
+  const [driverId, setDriverId] = useState<string | null>(chosenId);
 
   if (!drivers) return <LoadState error={error} onRetry={reload} />;
 
-  const ranked = rankDrivers(drivers, item.parcel.originCity);
+  const ranked = rankDrivers(drivers, driverCity(parcel));
 
   async function handleAssign() {
     const driver = drivers?.find(({ id }) => id === driverId);
     await run(
-      () => api(`/admin/parcels/${item.parcel.id}/assign-driver`, "PATCH", { driverId }),
-      `${item.parcel.trackingId} assigned to ${driver?.name}`
+      () => api(`/admin/parcels/${parcel.id}/assign-driver`, "PATCH", { driverId }),
+      `${parcel.trackingId} assigned to ${driver?.name}`
     );
     onDone();
   }
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor="driver">Driver</Label>
-      {item.autoAssigned && (
-        <p className="text-sm text-muted-foreground">Picked automatically. You can change it until collection.</p>
+      <Label htmlFor="driver">{isTakeover ? `Driver in ${CITY_LABELS[parcel.city]}` : "Driver"}</Label>
+      {isTakeover && (
+        <p className="text-sm text-muted-foreground">
+          {item.driverName} has it now. Choose who takes it to the door, or choose {item.driverName} to let them
+          finish the trip.
+        </p>
+      )}
+      {chosenId && item.autoAssigned && (
+        <p className="text-sm text-muted-foreground">
+          Picked automatically. You can change it until they {isTakeover ? "take over" : "collect it"}.
+        </p>
       )}
       <OptionsSelect
         id="driver"
@@ -65,10 +76,10 @@ function AssignDriver({ item, onDone }: { item: AdminParcel; onDone: () => void 
       />
       <Button
         size="sm"
-        disabled={isBusy || !driverId || driverId === item.parcel.driverId}
+        disabled={isBusy || !driverId || driverId === chosenId}
         onClick={handleAssign}
       >
-        {item.parcel.driverId ? "Change driver" : "Assign driver"}
+        {chosenId ? "Change driver" : "Assign driver"}
       </Button>
     </div>
   );
@@ -96,7 +107,7 @@ function ChangeStatus({ item, onDone }: { item: AdminParcel; onDone: () => void 
       <OptionsSelect
         id="status"
         placeholder="Choose a status"
-        options={Object.fromEntries(NEXT_STATUSES[parcel.status].map((next) => [next, STATUS_LABELS[next]]))}
+        options={Object.fromEntries(nextStatuses(parcel).map((next) => [next, STATUS_LABELS[next]]))}
         value={status}
         onChange={(value) => setStatus(value as ParcelStatus)}
       />
@@ -117,7 +128,7 @@ export function AdminParcels() {
   const [selected, setSelected] = useState<AdminParcel | null>(null);
 
   const query = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE) });
-  // Every parcel that needs a driver is pending, so the two filters never combine.
+  // Parcels that need a driver are pending or arrived, so this replaces the status filter.
   if (needsDriver) query.set("needsDriver", "true");
   else if (status !== "ALL") query.set("status", status);
   if (city !== "ALL") query.set("city", city);
@@ -140,14 +151,14 @@ export function AdminParcels() {
       accessor: ({ parcel }) => `${CITY_LABELS[parcel.originCity]} to ${CITY_LABELS[parcel.city]}`,
     },
     { key: "sender", header: "Sender", accessor: (row) => row.senderName ?? "-" },
-    { key: "driver", header: "Driver", accessor: (row) => row.driverName ?? "-" },
+    { key: "driver", header: "Driver", accessor: (row) => [row.driverName, row.nextDriverName].filter(Boolean).join(", then ") || "-" },
     { key: "paid", header: "Payment", accessor: ({ parcel }) => (parcel.paid ? "Paid" : "Not paid") },
     { key: "status", header: "Status", accessor: ({ parcel }) => <StatusBadge status={parcel.status} /> },
     {
       key: "action",
       header: "",
       accessor: (row) => {
-        const canAssign = row.parcel.paid && row.parcel.status === "PENDING" && !row.parcel.driverId;
+        const canAssign = canAssignDriver(row.parcel) && !chosenDriverId(row.parcel);
         return (
           <Button size="sm" variant={canAssign ? "default" : "outline"} onClick={() => setSelected(row)}>
             {canAssign ? "Assign" : "Details"}
@@ -169,7 +180,7 @@ export function AdminParcels() {
           label="Filter by status"
           className="w-full sm:w-44"
           options={STATUS_FILTERS}
-          value={needsDriver ? "PENDING" : status}
+          value={needsDriver ? "ALL" : status}
           onChange={(value) => {
             setStatus(value);
             setNeedsDriver(false);
@@ -207,7 +218,7 @@ export function AdminParcels() {
             columns={columns}
             data={data.items}
             getRowId={({ parcel }) => parcel.id}
-            emptyMessage={needsDriver ? "Every paid parcel has a driver." : "No parcels match your filters."}
+            emptyMessage={needsDriver ? "Every parcel has a driver." : "No parcels match your filters."}
           />
           <div className="flex items-center justify-between text-sm text-muted-foreground">
             <span>
@@ -261,15 +272,19 @@ export function AdminParcels() {
               </DetailFieldGrid>
             </DetailSection>
             <DetailSection title="Dispatch">
-              {current.parcel.status !== "PENDING" ? (
+              {canAssignDriver(current.parcel) ? (
+                <AssignDriver
+                  key={`${current.parcel.id}-${current.parcel.status}`}
+                  item={current}
+                  onDone={handleChanged}
+                />
+              ) : current.parcel.status !== "PENDING" ? (
                 <DetailField label="Driver" value={current.driverName ?? "-"} />
-              ) : current.parcel.paid ? (
-                <AssignDriver key={current.parcel.id} item={current} onDone={handleChanged} />
               ) : (
                 <p className="text-sm text-muted-foreground">A driver can be assigned once it is paid.</p>
               )}
             </DetailSection>
-            {NEXT_STATUSES[current.parcel.status].length > 0 && (
+            {nextStatuses(current.parcel).length > 0 && (
               <DetailSection title="Correct the status">
                 <ChangeStatus
                   key={`${current.parcel.id}-${current.parcel.status}`}

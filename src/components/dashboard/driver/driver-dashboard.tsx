@@ -20,12 +20,15 @@ import { useApi } from "@/lib/api/use-api";
 import { useAuth } from "@/lib/auth/auth-context";
 import { CITY_LABELS, destinationOf, PARCEL_TYPE_LABELS, STATUS_LABELS } from "@/lib/labels";
 import { parcelRoute, WHOLE_NETWORK } from "@/lib/sender/tracking";
-import { driverNextStep, isOpenTask, NEXT_STATUSES } from "@/lib/parcel-status";
-import type { DriverSummary, Parcel, ParcelStatus } from "@/types/models";
+import { driverNextStep, isOpenTask, NEXT_STATUSES, waitingFor } from "@/lib/parcel-status";
+import { cn } from "@/lib/utils";
+import type { DriverSummary, DriverTask, Parcel, ParcelStatus } from "@/types/models";
 
 const REFRESH_MS = 30_000;
 
 type Move = (parcel: Parcel, status: ParcelStatus, note?: string) => Promise<boolean>;
+
+type TakeOver = (parcel: Parcel) => void;
 
 const telLink = (phone: string) => `tel:+${phone.replace(/\D/g, "")}`;
 
@@ -33,18 +36,27 @@ function NextStepButton({
   parcel,
   isBusy,
   onMove,
+  onTakeOver,
   size = "sm",
   className,
 }: {
-  parcel: Parcel;
+  parcel: DriverTask;
   isBusy: boolean;
   onMove: Move;
+  onTakeOver: TakeOver;
   size?: "sm" | "xl";
   className?: string;
 }) {
+  if (parcel.handover?.taking) {
+    return (
+      <Button size={size} className={className} disabled={isBusy} onClick={() => onTakeOver(parcel)}>
+        I have it
+      </Button>
+    );
+  }
   const next = driverNextStep(parcel);
   if (!next) {
-    return <span className="text-sm text-muted-foreground">The pickup agent checks it in</span>;
+    return <span className="text-sm text-muted-foreground">{waitingFor(parcel)}</span>;
   }
   return (
     <Button size={size} className={className} disabled={isBusy} onClick={() => onMove(parcel, next.status)}>
@@ -77,8 +89,18 @@ function ProblemForm({ parcel, isBusy, onMove }: { parcel: Parcel; isBusy: boole
   );
 }
 
+/** Whoever this driver has to talk to next: the other driver during a handover, otherwise the recipient. */
+function contactFor({ handover, recipientName, recipientPhone }: DriverTask) {
+  return handover ?? { name: recipientName, phone: recipientPhone };
+}
+
+function headlineFor(task: DriverTask) {
+  if (task.handover?.taking) return `Take over in ${CITY_LABELS[task.city]}`;
+  return task.status === "PENDING" ? `Collect in ${CITY_LABELS[task.originCity]}` : destinationOf(task);
+}
+
 export function DriverDashboard() {
-  const { data: tasks, error, reload } = useApi<Parcel[]>("/driver/tasks", REFRESH_MS);
+  const { data: tasks, error, reload } = useApi<DriverTask[]>("/driver/tasks", REFRESH_MS);
   const { data: summary, reload: reloadSummary } = useApi<DriverSummary>("/driver/earnings", REFRESH_MS);
   const { user } = useAuth();
   const { run, isBusy } = useAction();
@@ -114,6 +136,11 @@ export function DriverDashboard() {
     reload();
     reloadSummary();
     return moved;
+  };
+
+  const handleTakeOver: TakeOver = async (parcel) => {
+    await run(() => api(`/driver/tasks/${parcel.id}/take-over`, "POST"), `${parcel.trackingId} is yours now`);
+    reload();
   };
 
   async function handleDeliver(parcel: Parcel, pin: string) {
@@ -158,22 +185,28 @@ export function DriverDashboard() {
                     <StatusBadge status={current.status} />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <HeroTitle>
-                      {current.status === "PENDING"
-                        ? `Collect in ${CITY_LABELS[current.originCity]}`
-                        : destinationOf(current)}
-                    </HeroTitle>
+                    <HeroTitle>{headlineFor(current)}</HeroTitle>
                     <p className="text-[15px] text-muted-foreground">
-                      {current.status === "PENDING" && `To ${destinationOf(current)}. `}
+                      {current.handover?.taking && `Meet ${current.handover.name}, who drove it there. `}
+                      {(current.status === "PENDING" || current.handover?.taking) && `To ${destinationOf(current)}. `}
                       For {current.recipientName}, {PARCEL_TYPE_LABELS[current.parcelType].toLowerCase()},{" "}
                       {current.weightKg} kg
                     </p>
                   </div>
-                  <NextStepButton parcel={current} isBusy={isBusy} onMove={handleMove} size="xl" />
+                  <NextStepButton
+                    parcel={current}
+                    isBusy={isBusy}
+                    onMove={handleMove}
+                    onTakeOver={handleTakeOver}
+                    size="xl"
+                  />
                   <div className="grid grid-cols-2 gap-2">
-                    <a href={telLink(current.recipientPhone)} className={buttonVariants({ variant: "secondary" })}>
+                    <a
+                      href={telLink(contactFor(current).phone)}
+                      className={cn(buttonVariants({ variant: "secondary" }), "min-w-0")}
+                    >
                       <Phone aria-hidden="true" />
-                      Call
+                      <span className="truncate">Call {contactFor(current).name}</span>
                     </a>
                     <Button variant="outline" onClick={() => setSelectedId(current.id)}>
                       Details
@@ -196,8 +229,8 @@ export function DriverDashboard() {
           <Stats
             items={[
               { label: "Stops left", value: openTasks.length },
-              { label: "Delivered today", value: summary.deliveredToday },
-              { label: "All deliveries", value: summary.completedDeliveries },
+              { label: "Finished today", value: summary.deliveredToday },
+              { label: "All finished", value: summary.completedDeliveries },
               { label: "Total earned (Ksh)", value: summary.totalEarningsKes },
             ]}
           />
@@ -241,7 +274,12 @@ export function DriverDashboard() {
                   <Button size="sm" variant="ghost" onClick={() => setSelectedId(task.id)}>
                     Details
                   </Button>
-                  <NextStepButton parcel={task} isBusy={isBusy} onMove={handleMove} />
+                  <NextStepButton
+                    parcel={task}
+                    isBusy={isBusy}
+                    onMove={handleMove}
+                    onTakeOver={handleTakeOver}
+                  />
                 </div>
               </div>
             ))}
@@ -257,10 +295,15 @@ export function DriverDashboard() {
       >
         {selected && (
           <>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-4">
               <StatusBadge status={selected.status} />
               {isOpenTask(selected) && (
-                <NextStepButton parcel={selected} isBusy={isBusy} onMove={handleMove} />
+                <NextStepButton
+                  parcel={selected}
+                  isBusy={isBusy}
+                  onMove={handleMove}
+                  onTakeOver={handleTakeOver}
+                />
               )}
             </div>
             <DetailSection title="Stop">
@@ -278,13 +321,13 @@ export function DriverDashboard() {
                 size="sm"
                 className="gap-1.5"
                 nativeButton={false}
-                render={<a href={telLink(selected.recipientPhone)} />}
+                render={<a href={telLink(contactFor(selected).phone)} />}
               >
                 <Phone size={14} aria-hidden="true" />
-                Call {selected.recipientPhone}
+                Call {contactFor(selected).name}
               </Button>
             </DetailSection>
-            {isOpenTask(selected) && NEXT_STATUSES[selected.status].includes("FAILED") && (
+            {isOpenTask(selected) && !selected.handover?.taking && NEXT_STATUSES[selected.status].includes("FAILED") && (
               <DetailSection title="Problem">
                 <ProblemForm key={selected.id} parcel={selected} isBusy={isBusy} onMove={handleMove} />
               </DetailSection>

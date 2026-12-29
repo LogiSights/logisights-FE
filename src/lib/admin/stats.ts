@@ -15,14 +15,14 @@ const GROUPS: { label: string; color: string; statuses: ParcelStatus[] }[] = [
   {
     label: "On the way",
     color: "var(--info)",
-    statuses: ["COLLECTED", "IN_TRANSIT", "OUT_FOR_DELIVERY"],
+    statuses: ["COLLECTED", "IN_TRANSIT", "ARRIVED", "OUT_FOR_DELIVERY"],
   },
   { label: "Ready for pickup", color: "var(--warning)", statuses: ["READY_FOR_PICKUP"] },
   { label: "Delivered", color: "var(--success)", statuses: ["DELIVERED"] },
   { label: "Failed", color: "var(--destructive)", statuses: ["FAILED"] },
 ];
 
-/** Seven statuses are too many to read in one chart, so parcels a driver is moving count as one group. */
+/** Eight statuses are too many to read in one chart, so parcels a driver is moving count as one group. */
 export function groupStatuses(counts: StatusCount[]) {
   return GROUPS.map(({ label, color, statuses }) => ({
     label,
