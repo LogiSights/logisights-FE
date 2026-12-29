@@ -1,20 +1,28 @@
 import { z } from "zod";
+import { toKenyanPhone } from "@/lib/phone";
+
+export const MIN_PASSWORD_LENGTH = 8;
+
+const newPassword = z
+  .string()
+  .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
 
 export const loginSchema = z.object({
   email: z.string().email("Enter a valid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-  rememberMe: z.boolean().optional(),
+  password: z.string().min(1, "Enter your password"),
 });
 
 export type LoginValues = z.infer<typeof loginSchema>;
 
 export const registerSchema = z
   .object({
-    fullName: z.string().min(1, "Full name is required"),
+    fullName: z.string().trim().min(1, "Full name is required"),
     email: z.string().email("Enter a valid email address"),
-    phone: z.string().min(7, "Enter a valid phone number"),
-    password: z.string().min(6, "Password must be at least 6 characters"),
-    confirmPassword: z.string().min(6, "Confirm your password"),
+    phone: z
+      .string()
+      .refine((value) => toKenyanPhone(value) !== null, "Enter a Kenyan mobile number, like 0712 345 678"),
+    password: newPassword,
+    confirmPassword: z.string().min(1, "Confirm your password"),
     role: z.enum(["SENDER", "DRIVER", "PICKUP"]),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -23,3 +31,18 @@ export const registerSchema = z
   });
 
 export type RegisterValues = z.infer<typeof registerSchema>;
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().email("Enter a valid email address"),
+});
+
+export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z
+  .object({ password: newPassword, confirmPassword: z.string().min(1, "Confirm your password") })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;

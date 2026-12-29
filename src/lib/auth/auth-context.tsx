@@ -1,69 +1,93 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
-import type { Role, User } from "@/types/models";
-import { clearStoredUser, readStoredUser, writeStoredUser } from "./storage";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import type { User } from "@/types/models";
+import { api, request, SESSION_ENDED_EVENT } from "@/lib/api/client";
+import { toKenyanPhone } from "@/lib/phone";
+import type { RegisterValues } from "./schemas";
 
 interface AuthContextValue {
   user: User | null;
+  /** False until we know whether someone is signed in. */
   isHydrated: boolean;
-  login: (email: string, role?: Role) => Promise<User>;
-  logout: () => void;
-  switchRole: (role: Role) => void;
+  /** True when the server could not be asked who is signed in. */
+  isUnreachable: boolean;
+  retry: () => void;
+  login: (email: string, password: string) => Promise<User>;
+  register: (values: RegisterValues) => Promise<User>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-const LOGIN_DELAY_MS = 1500;
-const AUTH_EVENT = "logisight-auth-change";
-const HYDRATED_SENTINEL = Symbol("not-hydrated");
-
-function subscribe(onStoreChange: () => void) {
-  window.addEventListener(AUTH_EVENT, onStoreChange);
-  return () => window.removeEventListener(AUTH_EVENT, onStoreChange);
-}
-
-function notify() {
-  window.dispatchEvent(new Event(AUTH_EVENT));
-}
-
-function getServerSnapshot(): User | null | typeof HYDRATED_SENTINEL {
-  return HYDRATED_SENTINEL;
-}
+type Session = { status: "loading" | "ready" | "unreachable"; user: User | null };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const snapshot = useSyncExternalStore(subscribe, readStoredUser, getServerSnapshot);
-  const isHydrated = snapshot !== HYDRATED_SENTINEL;
-  const user = isHydrated ? (snapshot as User | null) : null;
+  const [session, setSession] = useState<Session>({ status: "loading", user: null });
+  const [attempt, setAttempt] = useState(0);
 
-  const login = useCallback(async (email: string, role: Role = "SENDER") => {
-    const nextUser: User = { id: "u1", name: "Demo User", email, role };
-    await new Promise((resolve) => setTimeout(resolve, LOGIN_DELAY_MS));
-    writeStoredUser(nextUser);
-    notify();
-    return nextUser;
+  useEffect(() => {
+    let current = true;
+    // A sign-in that finishes first is newer than this answer, so it wins.
+    const settle = (next: Session) =>
+      setSession((existing) => (current && existing.status === "loading" ? next : existing));
+    request<{ user: User | null }>("/api/session").then(
+      ({ user }) => settle({ status: "ready", user }),
+      () => settle({ status: "unreachable", user: null })
+    );
+    return () => {
+      current = false;
+    };
+  }, [attempt]);
+
+  useEffect(() => {
+    const end = () => setSession({ status: "ready", user: null });
+    window.addEventListener(SESSION_ENDED_EVENT, end);
+    return () => window.removeEventListener(SESSION_ENDED_EVENT, end);
   }, []);
 
-  const logout = useCallback(() => {
-    clearStoredUser();
-    notify();
+  const retry = useCallback(() => {
+    setSession({ status: "loading", user: null });
+    setAttempt((count) => count + 1);
   }, []);
 
-  const switchRole = useCallback((role: Role) => {
-    const current = readStoredUser();
-    if (!current) return;
-    writeStoredUser({ ...current, role });
-    notify();
+  const login = useCallback(async (email: string, password: string) => {
+    const { user } = await request<{ user: User }>("/api/session", "POST", { email, password });
+    setSession({ status: "ready", user });
+    return user;
+  }, []);
+
+  const register = useCallback(
+    async (values: RegisterValues) => {
+      await api("/auth/register", "POST", {
+        name: values.fullName,
+        email: values.email,
+        phone: toKenyanPhone(values.phone),
+        password: values.password,
+        role: values.role,
+      });
+      return login(values.email, values.password);
+    },
+    [login]
+  );
+
+  const logout = useCallback(async () => {
+    await request("/api/session", "DELETE");
+    setSession({ status: "ready", user: null });
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isHydrated, login, logout, switchRole }}>
+    <AuthContext.Provider
+      value={{
+        user: session.user,
+        isHydrated: session.status !== "loading",
+        isUnreachable: session.status === "unreachable",
+        retry,
+        login,
+        register,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
