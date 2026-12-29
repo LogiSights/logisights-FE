@@ -49,6 +49,25 @@ describe("useAuth", () => {
     expect(result.current.user).toBeNull();
   });
 
+  it("does not sign in an account that has to be approved first", async () => {
+    const result = await renderSignedInAs(null);
+    fetchMock.mockResolvedValueOnce(reply({ ...jane, status: "PENDING" }, 201));
+    await act(() =>
+      result.current.register({
+        fullName: "Jane",
+        email: "jane@example.com",
+        phone: "0712 345 678",
+        password: "password123",
+        confirmPassword: "password123",
+        role: "DRIVER",
+        baseCity: "KISUMU",
+      })
+    );
+    expect(result.current.user).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body))).toMatchObject({ baseCity: "KISUMU" });
+  });
+
   it("registers with a normalized phone number, then signs in", async () => {
     const result = await renderSignedInAs(null);
     fetchMock.mockResolvedValueOnce(reply(jane, 201)).mockResolvedValueOnce(reply({ user: jane }));

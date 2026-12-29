@@ -16,6 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { useAction } from "@/hooks/use-action";
 import { api } from "@/lib/api/client";
 import { useApi } from "@/lib/api/use-api";
+import { useAuth } from "@/lib/auth/auth-context";
 import { CITY_LABELS, destinationOf, PARCEL_TYPE_LABELS, STATUS_LABELS } from "@/lib/labels";
 import { driverNextStep, isOpenTask, NEXT_STATUSES } from "@/lib/parcel-status";
 import type { DriverSummary, Parcel, ParcelStatus } from "@/types/models";
@@ -63,6 +64,7 @@ function ProblemForm({ parcel, isBusy, onMove }: { parcel: Parcel; isBusy: boole
 export function DriverDashboard() {
   const { data: tasks, error, reload } = useApi<Parcel[]>("/driver/tasks", REFRESH_MS);
   const { data: summary, reload: reloadSummary } = useApi<DriverSummary>("/driver/earnings", REFRESH_MS);
+  const { user } = useAuth();
   const { run, isBusy } = useAction();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [delivering, setDelivering] = useState<Parcel | null>(null);
@@ -157,7 +159,9 @@ export function DriverDashboard() {
             </div>
             {openTasks.length === 0 && (
               <p className="rounded-[var(--radius-card)] border border-border bg-card p-6 text-center text-sm text-muted-foreground">
-                No parcels to move right now. New ones appear here when they are assigned to you.
+                {user?.baseCity
+                  ? `No parcels to move right now. While you are online, new ones from ${CITY_LABELS[user.baseCity]} come to you.`
+                  : "No parcels to move right now. Ask an admin to set your city, so new ones come to you automatically."}
               </p>
             )}
             {openTasks.map((task) => (

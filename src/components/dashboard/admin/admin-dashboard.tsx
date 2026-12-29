@@ -30,6 +30,7 @@ import type {
   ServiceHealth,
   StatusCount,
   TrendPoint,
+  User,
 } from "@/types/models";
 
 const REFRESH_MS = 60_000;
@@ -60,6 +61,9 @@ export function AdminDashboard() {
   const health = useApi<ServiceHealth[]>("/admin/health", REFRESH_MS);
   const waiting = useApi<AdminParcelPage>("/admin/parcels?needsDriver=true&size=1", REFRESH_MS);
 
+  const users = useApi<User[]>("/admin/users", REFRESH_MS);
+  const toApprove = users.data?.filter((user) => user.status === "PENDING").length ?? 0;
+
   const parts = [summary, trend, statuses, cities, health];
   if (!summary.data || !trend.data || !statuses.data || !cities.data || !health.data) {
     return (
@@ -77,6 +81,15 @@ export function AdminDashboard() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="font-heading text-xl font-semibold">Overview</h1>
+
+      {toApprove > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-warning/30 bg-warning/10 p-4 text-sm">
+          <span>{toApprove === 1 ? "1 new account needs" : `${toApprove} new accounts need`} your approval.</span>
+          <Button size="sm" nativeButton={false} render={<Link href="/admin/users" />}>
+            Check accounts
+          </Button>
+        </div>
+      )}
 
       {waiting.data && waiting.data.total > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-warning/30 bg-warning/10 p-4 text-sm">

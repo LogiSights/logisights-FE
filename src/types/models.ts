@@ -6,7 +6,10 @@ export interface User {
   email: string;
   phone: string | null;
   role: Role;
-  status: "ACTIVE" | "SUSPENDED";
+  /** Pending means a new driver or pickup agent an admin has not approved yet. */
+  status: "PENDING" | "ACTIVE" | "SUSPENDED";
+  /** Where a driver collects parcels. Null for everyone else. */
+  baseCity: City | null;
   avatarUrl: string | null;
   emailVerified: boolean;
   createdAt: string;
@@ -117,6 +120,13 @@ export interface AdminParcel {
   parcel: Parcel;
   senderName: string | null;
   driverName: string | null;
+  autoAssigned: boolean;
+}
+
+export interface Dispatch {
+  autoAssign: boolean;
+  maxOpenParcels: number;
+  waitingParcels: number;
 }
 
 export interface AdminParcelPage {
@@ -137,6 +147,7 @@ export interface AdminDriver {
   id: string;
   name: string;
   phone: string | null;
+  baseCity: City | null;
   available: boolean;
   openParcels: number;
 }

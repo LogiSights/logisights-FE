@@ -45,6 +45,13 @@ describe("registerSchema", () => {
     expect(registerSchema.safeParse({ ...base, phone: "12345678" }).success).toBe(false);
   });
 
+  it("asks drivers, and only drivers, for a city", () => {
+    expect(registerSchema.safeParse({ ...base, role: "PICKUP" }).success).toBe(true);
+    expect(registerSchema.safeParse({ ...base, role: "DRIVER", baseCity: "KISUMU" }).success).toBe(true);
+    const result = registerSchema.safeParse({ ...base, role: "DRIVER", baseCity: null });
+    expect(result.error?.issues[0].path).toEqual(["baseCity"]);
+  });
+
   it("rejects an admin role", () => {
     const result = registerSchema.safeParse({ ...base, role: "ADMIN" });
     expect(result.success).toBe(false);

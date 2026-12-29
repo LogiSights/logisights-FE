@@ -17,6 +17,7 @@ import { useApi } from "@/lib/api/use-api";
 import { CITY_LABELS, destinationOf, STATUS_LABELS } from "@/lib/labels";
 import { NEXT_STATUSES } from "@/lib/parcel-status";
 import { FlaggedParcels } from "./flagged-parcels";
+import { AutoAssign } from "./auto-assign";
 import type { AdminDriver, AdminParcel, AdminParcelPage, City, ParcelStatus } from "@/types/models";
 
 const REFRESH_MS = 30_000;
@@ -26,8 +27,8 @@ const PAGE_SIZE = 25;
 const STATUS_FILTERS = { ALL: "All statuses", ...STATUS_LABELS };
 const CITY_FILTERS = { ALL: "All destinations", ...CITY_LABELS };
 
-function driverLabel({ name, available, openParcels }: AdminDriver) {
-  return `${name}, ${available ? "online" : "offline"}, ${openParcels} open`;
+function driverLabel({ name, baseCity, available, openParcels }: AdminDriver) {
+  return `${name}, ${baseCity ? CITY_LABELS[baseCity] : "no city"}, ${available ? "online" : "offline"}, ${openParcels} open`;
 }
 
 function AssignDriver({ item, onDone }: { item: AdminParcel; onDone: () => void }) {
@@ -37,8 +38,12 @@ function AssignDriver({ item, onDone }: { item: AdminParcel; onDone: () => void 
 
   if (!drivers) return <LoadState error={error} onRetry={reload} />;
 
+  const isNearby = (driver: AdminDriver) => driver.available && driver.baseCity === item.parcel.originCity;
   const ranked = drivers.toSorted(
-    (a, b) => Number(b.available) - Number(a.available) || a.openParcels - b.openParcels
+    (a, b) =>
+      Number(isNearby(b)) - Number(isNearby(a)) ||
+      Number(b.available) - Number(a.available) ||
+      a.openParcels - b.openParcels
   );
 
   async function handleAssign() {
@@ -53,6 +58,9 @@ function AssignDriver({ item, onDone }: { item: AdminParcel; onDone: () => void 
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor="driver">Driver</Label>
+      {item.autoAssigned && (
+        <p className="text-sm text-muted-foreground">Picked automatically. You can change it until collection.</p>
+      )}
       <OptionsSelect
         id="driver"
         placeholder={drivers.length === 0 ? "No active drivers" : "Choose a driver"}
@@ -158,6 +166,7 @@ export function AdminParcels() {
     <div className="flex flex-col gap-6">
       <h1 className="font-heading text-xl font-semibold">Parcels</h1>
 
+      <AutoAssign />
       <FlaggedParcels />
 
       <div className="flex flex-wrap items-center gap-3">

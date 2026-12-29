@@ -1,17 +1,20 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Field } from "@/components/look/field";
 import { Button } from "@/components/ui/button";
-import { RolePicker } from "./role-picker";
+import { ChoicePicker } from "./choice-picker";
 import { errorMessage } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-context";
 import { homeForRole } from "@/lib/auth/roles";
+import { CITY_LABELS } from "@/lib/labels";
 import { MIN_PASSWORD_LENGTH, registerSchema, type RegisterValues } from "@/lib/auth/schemas";
+
+const ROLE_OPTIONS = { SENDER: "Send parcels", DRIVER: "Drive", PICKUP: "Run a pickup point" };
 
 export function RegisterForm() {
   const router = useRouter();
@@ -20,6 +23,7 @@ export function RegisterForm() {
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -33,9 +37,15 @@ export function RegisterForm() {
     },
   });
 
+  const role = useWatch({ control, name: "role" });
+
   async function onSubmit(values: RegisterValues) {
     try {
       const user = await createAccount(values);
+      if (user.status === "PENDING") {
+        router.push("/register/waiting");
+        return;
+      }
       toast.success("Account created. Check your email to confirm your address.");
       router.push(homeForRole(user.role));
     } catch (error) {
@@ -45,7 +55,20 @@ export function RegisterForm() {
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
-      <RolePicker {...register("role")} />
+      <ChoicePicker legend="What will you use LogiSight for?" options={ROLE_OPTIONS} {...register("role")} />
+      {role === "DRIVER" && (
+        <ChoicePicker
+          legend="Where will you collect parcels?"
+          options={CITY_LABELS}
+          error={errors.baseCity?.message}
+          {...register("baseCity")}
+        />
+      )}
+      {role !== "SENDER" && (
+        <p className="rounded-[14px] bg-accent px-4 py-3">
+          We check new {role === "DRIVER" ? "drivers" : "pickup agents"} first. We email you when you can sign in.
+        </p>
+      )}
       <Field
         id="fullName"
         label="Full name"
