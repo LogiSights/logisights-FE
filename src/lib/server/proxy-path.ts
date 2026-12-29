@@ -6,6 +6,7 @@ const ALLOWED = [
   /^pickup-points$/,
   /^driver\//,
   /^admin\//,
+  /^public\/track\/[^/]+$/,
   /^payments\/mpesa\/(?!callback(\/|$))/,
 ];
 
@@ -14,4 +15,9 @@ export function toBackendPath(segments: string[]): string | null {
   if (segments.some((segment) => segment === "" || segment === "." || segment === "..")) return null;
   const path = segments.map(encodeURIComponent).join("/");
   return ALLOWED.some((pattern) => pattern.test(path)) ? `/${path}` : null;
+}
+
+/** Paths that work without an account. They never get the session, so an old one cannot break them. */
+export function isPublicPath(path: string): boolean {
+  return path.startsWith("/public/");
 }

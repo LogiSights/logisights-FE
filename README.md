@@ -39,12 +39,14 @@ src/
     shared/       navbar, sidebar, data table, stat card, etc.
     look/         the new look: colours, fonts, satellite route map, form field
     landing/      landing page sections
+    tracking/     public tracking page
     dashboard/    role-specific dashboard widgets
   lib/
     api/          browser API client
     auth/         auth context, form schemas, role/route mapping
     admin/        chart data helpers
     sender/       booking, payment and tracking logic
+    map/          city positions and roads for the route map
     server/       session cookie and API proxy helpers
     utils.ts
   types/          shared domain models
@@ -59,6 +61,8 @@ src/
 | Driver | `/driver`  |
 | Pickup | `/pickup`  |
 | Admin  | `/admin`   |
+
+Anyone can follow a parcel at `/track`, without an account.
 
 Dashboard routes are gated by role, with the mapping defined in `src/lib/auth/roles.ts`.
 

@@ -50,6 +50,12 @@ describe("toBackendPath", () => {
     expect(toBackendPath(["auth", "register"])).toBe("/auth/register");
   });
 
+  it("forwards public tracking and nothing else that is public", () => {
+    expect(toBackendPath(["public", "track", "LGS-1"])).toBe("/public/track/LGS-1");
+    expect(toBackendPath(["public", "track"])).toBeNull();
+    expect(toBackendPath(["public", "other"])).toBeNull();
+  });
+
   it("refuses the token, the M-Pesa callback, internals and path tricks", () => {
     expect(toBackendPath(["auth", "login"])).toBeNull();
     expect(toBackendPath(["payments", "mpesa", "callback", "x"])).toBeNull();
@@ -107,6 +113,17 @@ describe("API proxy", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("http://localhost:8080/admin/parcels?page=1");
     expect((init?.headers as Headers).get("Authorization")).toBe("Bearer jwt");
+  });
+
+  it("tracks in public without the session, passing on the address the nearest proxy saw", async () => {
+    jar.set(COOKIE, "old");
+    fetchMock.mockResolvedValueOnce(Response.json({}));
+    const lookup = request("/api/backend/public/track/LGS-1");
+    lookup.headers.set("x-forwarded-for", "1.1.1.1, 196.201.1.2");
+    await proxyGet(lookup, params("public", "track", "LGS-1"));
+    const headers = fetchMock.mock.calls[0][1]?.headers as Headers;
+    expect(headers.has("Authorization")).toBe(false);
+    expect(headers.get("X-Forwarded-For")).toBe("196.201.1.2");
   });
 
   it("refuses other sites and unknown paths without calling the API", async () => {

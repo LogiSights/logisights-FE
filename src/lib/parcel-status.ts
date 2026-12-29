@@ -26,7 +26,7 @@ export function driverNextStep(parcel: Task): { status: ParcelStatus; label: str
     case "IN_TRANSIT":
       return lastLeg;
     case "OUT_FOR_DELIVERY":
-      return parcel.pickupPointId ? null : { status: "DELIVERED", label: "Mark delivered" };
+      return parcel.pickupPointId ? null : { status: "DELIVERED", label: "I'm at the door" };
     case "FAILED":
       return { status: "OUT_FOR_DELIVERY", label: "Try again" };
     default:

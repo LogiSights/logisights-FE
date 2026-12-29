@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
-import { ArrowDownToLine, ArrowUpFromLine, PackageCheck } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, PackageCheck, ScanLine } from "lucide-react";
+import { PinScreen } from "@/components/look/pin-screen";
+import { ScanDialog } from "@/components/look/scan-dialog";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { LoadState } from "@/components/shared/load-state";
 import { StatCard } from "@/components/shared/stat-card";
@@ -27,21 +29,43 @@ export function PickupDashboard() {
   const activity = useApi<PickupActivity[]>("/pickup/activity", REFRESH_MS);
   const { run, isBusy } = useAction();
   const [checkInId, setCheckInId] = useState("");
+  const [handingOver, setHandingOver] = useState<PickupInventoryItem | null>(null);
+  const [isScanning, setIsScanning] = useState(false);
 
-  async function record(trackingId: string, action: PickupActivity["action"]) {
-    const saved = await run(
-      () => api("/pickup/activity", "POST", { trackingId, action }),
-      `${trackingId} ${action === "CHECK_IN" ? "checked in" : "handed over"}`
-    );
+  function reloadAll() {
     inventory.reload();
     summary.reload();
     activity.reload();
+  }
+
+  async function checkIn(trackingId: string) {
+    const saved = await run(
+      () => api("/pickup/activity", "POST", { trackingId, action: "CHECK_IN" }),
+      `${trackingId} checked in`
+    );
+    reloadAll();
     return saved;
+  }
+
+  async function handOver(trackingId: string, pin: string) {
+    try {
+      await api("/pickup/activity", "POST", { trackingId, action: "CHECK_OUT", pin });
+    } finally {
+      reloadAll();
+    }
+  }
+
+  /** A parcel already here is being collected. Any other one has just arrived. */
+  async function handleFound(trackingId: string) {
+    setIsScanning(false);
+    const item = inventory.data?.find((parcel) => parcel.trackingId === trackingId);
+    if (item) setHandingOver(item);
+    else await checkIn(trackingId);
   }
 
   async function handleCheckIn(event: React.FormEvent) {
     event.preventDefault();
-    if (await record(checkInId.trim().toUpperCase(), "CHECK_IN")) setCheckInId("");
+    if (await checkIn(checkInId.trim().toUpperCase())) setCheckInId("");
   }
 
   const columns: DataTableColumn<PickupInventoryItem>[] = [
@@ -73,8 +97,7 @@ export function PickupDashboard() {
         <Button
           size="sm"
           variant="outline"
-          disabled={isBusy}
-          onClick={() => record(row.trackingId, "CHECK_OUT")}
+          onClick={() => setHandingOver(row)}
         >
           Hand over
         </Button>
@@ -143,6 +166,16 @@ export function PickupDashboard() {
                 <PackageCheck size={16} aria-hidden="true" />
                 Check in
               </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-9 gap-1.5"
+                disabled={isBusy}
+                onClick={() => setIsScanning(true)}
+              >
+                <ScanLine size={16} aria-hidden="true" />
+                Scan
+              </Button>
             </form>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -197,6 +230,20 @@ export function PickupDashboard() {
             </div>
           </>
         ))}
+
+      <ScanDialog open={isScanning} onOpenChange={setIsScanning} onFound={handleFound} />
+
+      {handingOver && (
+        <PinScreen
+          trackingId={handingOver.trackingId}
+          recipientName={handingOver.recipientName}
+          recipientPhone={handingOver.recipientPhone}
+          action="Hand over"
+          doneTitle="Handed over"
+          onSubmit={(pin) => handOver(handingOver.trackingId, pin)}
+          onClose={() => setHandingOver(null)}
+        />
+      )}
     </div>
   );
 }

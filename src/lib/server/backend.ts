@@ -24,14 +24,28 @@ export function isFromThisApp(request: NextRequest): boolean {
   return request.headers.get(REQUEST_HEADER) === "1";
 }
 
+/**
+ * The visitor's address, which the API uses to limit how often one visitor can look up parcels.
+ * Only the last entry counts: the nearest proxy added it, while a visitor can make up the others.
+ */
+export function visitorAddress(request: NextRequest): string | undefined {
+  return request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || undefined;
+}
+
 /** Calls the LogiSight API. Returns null when it cannot be reached. */
 export async function callBackend(
   path: string,
-  { method = "GET", token, body }: { method?: string; token?: string; body?: string } = {}
+  {
+    method = "GET",
+    token,
+    body,
+    visitorAddress,
+  }: { method?: string; token?: string; body?: string; visitorAddress?: string } = {}
 ): Promise<Response | null> {
   const baseUrl = process.env.API_BASE_URL ?? "http://localhost:8080";
   const headers = new Headers({ Accept: "application/json" });
   if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (visitorAddress) headers.set("X-Forwarded-For", visitorAddress);
   if (body) headers.set("Content-Type", "application/json");
   try {
     return await fetch(`${baseUrl}${path}`, {

@@ -5,9 +5,11 @@ import { DetailField, DetailFieldGrid, DetailSection } from "@/components/shared
 import { LoadState } from "@/components/shared/load-state";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useApi } from "@/lib/api/use-api";
+import { describeEstimate } from "@/lib/estimate";
 import { CITY_LABELS, PARCEL_TYPE_LABELS, STATUS_LABELS } from "@/lib/labels";
 import { trackingProgress } from "@/lib/sender/tracking";
 import type { Parcel, ParcelHistoryEntry } from "@/types/models";
+import { HandoverDetails } from "./handover-details";
 import { PaymentPanel } from "./payment-panel";
 import { StatusTimeline } from "./status-timeline";
 
@@ -24,6 +26,8 @@ export function ParcelDetails({ trackingId, onPaid }: { trackingId: string; onPa
 
   if (!parcel) return <LoadState error={error} onRetry={reload} />;
 
+  const estimate = parcel.status === "DELIVERED" ? null : describeEstimate(parcel);
+
   function handlePaid() {
     reload();
     reloadHistory();
@@ -39,9 +43,13 @@ export function ParcelDetails({ trackingId, onPaid }: { trackingId: string; onPa
 
       <StatusTimeline {...trackingProgress(parcel, history)} />
 
+      {estimate && <p className="text-sm">Estimated arrival {estimate}.</p>}
+
       {!parcel.paid && parcel.status === "PENDING" && (
         <PaymentPanel parcel={parcel} onPaid={handlePaid} />
       )}
+
+      {parcel.status !== "DELIVERED" && <HandoverDetails parcel={parcel} />}
 
       <DetailSection title="Recipient">
         <DetailFieldGrid>

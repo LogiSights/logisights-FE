@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { MapPin, Package, Phone, Store } from "lucide-react";
+import { MapPin, Package, Phone, ScanLine, Store } from "lucide-react";
+import { toast } from "sonner";
+import { PinScreen } from "@/components/look/pin-screen";
+import { ScanDialog } from "@/components/look/scan-dialog";
 import { DetailField, DetailFieldGrid, DetailSection, DetailSheet } from "@/components/shared/detail-sheet";
 import { LoadState } from "@/components/shared/load-state";
 import { StatCard } from "@/components/shared/stat-card";
@@ -62,6 +65,8 @@ export function DriverDashboard() {
   const { data: summary, reload: reloadSummary } = useApi<DriverSummary>("/driver/earnings", REFRESH_MS);
   const { run, isBusy } = useAction();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [delivering, setDelivering] = useState<Parcel | null>(null);
+  const [isScanning, setIsScanning] = useState(false);
 
   const openTasks = tasks?.filter(isOpenTask) ?? [];
   const selected = tasks?.find((task) => task.id === selectedId);
@@ -75,6 +80,11 @@ export function DriverDashboard() {
   }
 
   const handleMove: Move = async (parcel, status, note) => {
+    if (status === "DELIVERED") {
+      setSelectedId(null);
+      setDelivering(parcel);
+      return false;
+    }
     const moved = await run(
       () => api(`/driver/tasks/${parcel.id}/status`, "PATCH", { status, note }),
       `${parcel.trackingId}: ${STATUS_LABELS[status].toLowerCase()}`
@@ -84,6 +94,22 @@ export function DriverDashboard() {
     reloadSummary();
     return moved;
   };
+
+  async function handleDeliver(parcel: Parcel, pin: string) {
+    try {
+      await api(`/driver/tasks/${parcel.id}/status`, "PATCH", { status: "DELIVERED", pin });
+    } finally {
+      reload();
+      reloadSummary();
+    }
+  }
+
+  function handleFound(trackingId: string) {
+    setIsScanning(false);
+    const task = tasks?.find((parcel) => parcel.trackingId === trackingId);
+    if (task) setSelectedId(task.id);
+    else toast.error(`${trackingId} is not one of your parcels`);
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -122,7 +148,13 @@ export function DriverDashboard() {
           </div>
 
           <div className="flex flex-col gap-3">
-            <h2 className="font-heading text-sm font-semibold">Your parcels</h2>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-heading text-sm font-semibold">Your parcels</h2>
+              <Button variant="outline" className="h-10 px-4" onClick={() => setIsScanning(true)}>
+                <ScanLine aria-hidden="true" />
+                Scan a parcel
+              </Button>
+            </div>
             {openTasks.length === 0 && (
               <p className="rounded-[var(--radius-card)] border border-border bg-card p-6 text-center text-sm text-muted-foreground">
                 No parcels to move right now. New ones appear here when they are assigned to you.
@@ -208,6 +240,24 @@ export function DriverDashboard() {
           </>
         )}
       </DetailSheet>
+
+      <ScanDialog open={isScanning} onOpenChange={setIsScanning} onFound={handleFound} />
+
+      {delivering && (
+        <PinScreen
+          trackingId={delivering.trackingId}
+          recipientName={delivering.recipientName}
+          recipientPhone={delivering.recipientPhone}
+          action="Complete delivery"
+          doneTitle="Delivered"
+          onSubmit={(pin) => handleDeliver(delivering, pin)}
+          onClose={() => setDelivering(null)}
+          onProblem={() => {
+            setSelectedId(delivering.id);
+            setDelivering(null);
+          }}
+        />
+      )}
     </div>
   );
 }

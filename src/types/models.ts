@@ -42,8 +42,23 @@ export interface Parcel {
   costKes: number;
   paid: boolean;
   driverId: string | null;
+  /** When it should arrive. Null when there is not enough data for its route. */
+  estimatedFrom: string | null;
+  estimatedTo: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** What anyone with the tracking ID may see. */
+export interface PublicTracking {
+  trackingId: string;
+  status: ParcelStatus;
+  originCity: City;
+  city: City;
+  toPickupPoint: boolean;
+  estimatedFrom: string | null;
+  estimatedTo: string | null;
+  updates: { status: ParcelStatus; at: string }[];
 }
 
 export interface ParcelHistoryEntry {
@@ -109,6 +124,13 @@ export interface AdminParcelPage {
   total: number;
   page: number;
   size: number;
+}
+
+export interface FlaggedParcel {
+  parcel: Parcel;
+  senderName: string | null;
+  reasons: string[];
+  flaggedAt: string;
 }
 
 export interface AdminDriver {

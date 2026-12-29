@@ -24,6 +24,12 @@ describe("trackingProgress", () => {
     expect(trackingProgress(pickup("READY_FOR_PICKUP")).currentIndex).toBe(3);
   });
 
+  it("reads the public view of a parcel too", () => {
+    const parcel = { status: "READY_FOR_PICKUP", toPickupPoint: true } as const;
+    expect(trackingProgress(parcel)).toMatchObject({ currentIndex: 3 });
+    expect(trackingProgress({ ...parcel, status: "OUT_FOR_DELIVERY", toPickupPoint: false }).currentIndex).toBe(3);
+  });
+
   it("keeps a failed parcel at its last good step", () => {
     const history = [entry("PENDING"), entry("COLLECTED"), entry("OUT_FOR_DELIVERY"), entry("FAILED")];
     expect(trackingProgress(home("FAILED"), history)).toMatchObject({ currentIndex: 3, failed: true });

@@ -16,9 +16,12 @@ import { api } from "@/lib/api/client";
 import { useApi } from "@/lib/api/use-api";
 import { CITY_LABELS, destinationOf, STATUS_LABELS } from "@/lib/labels";
 import { NEXT_STATUSES } from "@/lib/parcel-status";
+import { FlaggedParcels } from "./flagged-parcels";
 import type { AdminDriver, AdminParcel, AdminParcelPage, City, ParcelStatus } from "@/types/models";
 
 const REFRESH_MS = 30_000;
+/** Delivered needs one too, because an admin does it without the recipient's PIN. */
+const NEEDS_REASON: ParcelStatus[] = ["FAILED", "DELIVERED"];
 const PAGE_SIZE = 25;
 const STATUS_FILTERS = { ALL: "All statuses", ...STATUS_LABELS };
 const CITY_FILTERS = { ALL: "All destinations", ...CITY_LABELS };
@@ -73,7 +76,7 @@ function ChangeStatus({ item, onDone }: { item: AdminParcel; onDone: () => void 
   const [status, setStatus] = useState<ParcelStatus | null>(null);
   const [note, setNote] = useState("");
   const { parcel } = item;
-  const needsReason = status === "FAILED" && !note.trim();
+  const needsReason = status !== null && NEEDS_REASON.includes(status);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -94,9 +97,9 @@ function ChangeStatus({ item, onDone }: { item: AdminParcel; onDone: () => void 
         value={status}
         onChange={(value) => setStatus(value as ParcelStatus)}
       />
-      <Label htmlFor="note">{status === "FAILED" ? "Reason" : "Note (optional)"}</Label>
+      <Label htmlFor="note">{needsReason ? "Reason" : "Note (optional)"}</Label>
       <Input id="note" value={note} onChange={(event) => setNote(event.target.value)} />
-      <Button type="submit" size="sm" variant="outline" disabled={isBusy || !status || needsReason}>
+      <Button type="submit" size="sm" variant="outline" disabled={isBusy || !status || (needsReason && !note.trim())}>
         Update status
       </Button>
     </form>
@@ -154,6 +157,8 @@ export function AdminParcels() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="font-heading text-xl font-semibold">Parcels</h1>
+
+      <FlaggedParcels />
 
       <div className="flex flex-wrap items-center gap-3">
         <OptionsSelect

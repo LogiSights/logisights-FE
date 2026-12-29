@@ -76,3 +76,11 @@ Dashboard routes are gated by role, with the mapping defined in `src/lib/auth/ro
 Screens move to the new colours and fonts one by one. Anything inside `<Look>` (`src/components/look/look.tsx`) uses them, and everything else keeps the old ones until it is restyled. The new look has a light theme only.
 
 `RouteMap` draws the real road between two cities over `public/maps/kenya.webp`, a satellite photo from EOxCloudless 2016 (CC BY 4.0, Copernicus Sentinel data). The roads come from OpenStreetMap. Both licences require a credit, so show `MapCredit` with every map. The photo has about 700 m per pixel, which suits city-to-city routes and not streets.
+
+## Tracking, PIN and labels
+
+- **`/track/<tracking ID>`** is public. The proxy never sends a session with it. It shows the route between two cities and marks a city only when the parcel is in it, so it never suggests a live position.
+- **Visitor address.** The API limits lookups per visitor, so the proxy passes on `X-Forwarded-For`. It sends only the last entry, which the nearest proxy added. In production the app must sit behind exactly one proxy that sets this header, and the API must list this app's server in `TRUSTED_PROXIES`. Without a proxy, visitors can fake the header and avoid the limit.
+- **Delivery PIN.** Only the sender's page shows it. Drivers and pickup agents type it on `PinScreen`, and the API decides whether it is right. An admin can mark a parcel delivered without it, but must give a reason.
+- **Labels.** The QR code holds the public tracking link, so a recipient can scan it too. The label leaves out phone numbers.
+- **Scanning.** `ScanDialog` explains why before the browser asks for the camera. Typing the tracking ID always works. Browsers allow the camera only on HTTPS and on `localhost`.
