@@ -1,11 +1,11 @@
-import { CITY_LABELS } from "@/lib/labels";
+import { CITIES } from "@/lib/labels";
 import type { BookingValues } from "@/lib/sender/schemas";
 import type { City } from "@/types/models";
 
 /** What a visitor already chose on the home page. */
 export type BookingStart = Pick<BookingValues, "originCity" | "city" | "weight">;
 
-const isCity = (value: string | null): value is City => value !== null && Object.hasOwn(CITY_LABELS, value);
+const isCity = (value: string | null): value is City => CITIES.some((city) => city === value);
 
 export function bookingPath({ originCity, city, weight }: BookingStart): string {
   return `/sender/book?${new URLSearchParams({ from: originCity, to: city, kg: String(weight) })}`;

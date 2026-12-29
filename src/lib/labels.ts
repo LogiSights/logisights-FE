@@ -4,7 +4,15 @@ export const CITY_LABELS: Record<City, string> = {
   NAIROBI: "Nairobi",
   MOMBASA: "Mombasa",
   KISUMU: "Kisumu",
+  NAKURU: "Nakuru",
+  ELDORET: "Eldoret",
+  THIKA: "Thika",
+  NAIVASHA: "Naivasha",
+  MACHAKOS: "Machakos",
+  MALINDI: "Malindi",
 };
+
+export const CITIES = Object.keys(CITY_LABELS) as City[];
 
 export const STATUS_LABELS: Record<ParcelStatus, string> = {
   PENDING: "Pending",

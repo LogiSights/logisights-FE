@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { Delivery, Questions } from "@/components/home/details";
 import { HomeHero } from "@/components/home/hero";
 import { HomeLinks } from "@/components/home/home-links";
 import { PinSection } from "@/components/home/pin-section";
+import { Prices } from "@/components/home/prices";
 import { Steps } from "@/components/home/steps";
 import { Look } from "@/components/look/look";
 import { buttonVariants } from "@/components/ui/button";
@@ -26,13 +28,13 @@ function Header() {
 
 function Work() {
   return (
-    <section className="mx-auto flex w-full max-w-[1240px] flex-col items-start gap-6 px-5 py-14 sm:px-7 lg:flex-row lg:items-center lg:justify-between lg:gap-16 lg:py-16">
+    <section className="mx-auto flex w-full max-w-[1240px] flex-col items-start border-t border-border gap-6 px-5 py-14 sm:px-7 lg:flex-row lg:items-center lg:justify-between lg:gap-16 lg:py-16">
       <div className="flex flex-col gap-3">
         <h2 className="text-2xl leading-tight font-extrabold tracking-tight lg:text-[30px]">
           Drive for us, or run a pickup point
         </h2>
         <p className="max-w-[62ch] leading-relaxed text-pretty text-muted-foreground">
-          Drivers get parcels in their own city while they are online. Pickup agents check parcels in and hand them
+          Drivers get parcels in their own town while they are online. Pickup agents check parcels in and hand them
           over. We check every new driver and agent before they start.
         </p>
       </div>
@@ -72,7 +74,10 @@ export default function Home() {
       <main className="flex-1">
         <HomeHero />
         <Steps />
+        <Prices />
+        <Delivery />
         <PinSection />
+        <Questions />
         <Work />
       </main>
       <Footer />

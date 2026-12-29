@@ -7,6 +7,7 @@ const ALLOWED = [
   /^driver\//,
   /^notifications(\/|$)/,
   /^admin\//,
+  /^public\/prices$/,
   /^public\/track\/[^/]+$/,
   /^payments\/mpesa\/(?!callback(\/|$))/,
 ];

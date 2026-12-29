@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingSchema, estimateCost, toBookingRequest, type BookingValues } from "./schemas";
+import { bookingSchema, toBookingRequest, type BookingValues } from "./schemas";
 
 const valid: BookingValues = {
   originCity: "NAIROBI",
@@ -14,17 +14,6 @@ const valid: BookingValues = {
   address: "Moi Avenue",
 };
 const accepts = (change: object) => bookingSchema.safeParse({ ...valid, ...change }).success;
-
-describe("estimateCost", () => {
-  it("charges the base cost plus the rate per kg, rounded up like the API", () => {
-    expect(estimateCost(3)).toBe(350);
-    expect(estimateCost(2.25)).toBe(313);
-  });
-
-  it("does not add a shilling for floating point noise", () => {
-    expect(estimateCost(1.1)).toBe(255);
-  });
-});
 
 describe("bookingSchema", () => {
   it("accepts a valid booking, with or without an email", () => {

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 export function AuthShell({
   title,
   intro,
-  headline = "Parcels between Nairobi, Mombasa and Kisumu.",
+  headline = "Parcels between nine towns, from Eldoret to Malindi.",
   hasLongForm = false,
   back = { href: "/", label: "Back to home" },
   children,

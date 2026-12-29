@@ -15,7 +15,23 @@ export interface User {
   createdAt: string;
 }
 
-export type City = "NAIROBI" | "MOMBASA" | "KISUMU";
+export type City =
+  | "NAIROBI"
+  | "MOMBASA"
+  | "KISUMU"
+  | "NAKURU"
+  | "ELDORET"
+  | "THIKA"
+  | "NAIVASHA"
+  | "MACHAKOS"
+  | "MALINDI";
+
+/** Each pair of towns is listed once and costs the same both ways. */
+export interface PriceList {
+  baseKes: number;
+  perKgKes: number;
+  routes: { from: City; to: City; km: number; distanceKes: number }[];
+}
 
 export type ParcelStatus =
   | "PENDING"

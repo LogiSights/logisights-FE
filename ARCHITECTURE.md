@@ -98,3 +98,7 @@ The API keeps an inbox per person. `NotificationBell` checks it every 20 seconds
 ## Changing drivers between cities
 
 A home delivery in another city changes drivers there. The rules for who acts next live in `lib/parcel-status.ts`, which mirrors the API: the first driver marks the parcel arrived, a driver in that city presses "I have it", and only then can it go to the door. `GET /driver/tasks` adds `handover` with the other driver's name and phone while they need to meet.
+
+## Towns and prices
+
+Towns are listed once, in `CITY_LABELS`. `lib/map/kenya.ts` holds a point for each and the roads between them, and finds the shortest way for the map. Prices come from `GET /public/prices`, so changing one in the API needs no change here.

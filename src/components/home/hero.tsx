@@ -2,43 +2,70 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChoicePicker } from "@/components/auth/choice-picker";
+import { ArrowUpDown } from "lucide-react";
 import { DrawnRouteMap } from "@/components/look/drawn-route-map";
 import { RollingNumber } from "@/components/look/rolling-number";
 import { MapCredit } from "@/components/look/route-map";
+import { OptionsSelect } from "@/components/shared/options-select";
 import { TrackForm } from "@/components/tracking/track-form";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useApi } from "@/lib/api/use-api";
 import { useAuth } from "@/lib/auth/auth-context";
 import { withReturnUrl } from "@/lib/auth/return-url";
 import { CITY_LABELS } from "@/lib/labels";
 import { bookingPath, type BookingStart } from "@/lib/sender/booking-start";
-import { estimateCost } from "@/lib/sender/schemas";
+import { parcelPrice } from "@/lib/sender/prices";
 import { cn } from "@/lib/utils";
-import type { City } from "@/types/models";
+import type { PriceList } from "@/types/models";
 
 const MAX_KG = 30;
-const NETWORK = { from: "KISUMU", to: "MOMBASA" } as const;
+const SELECT = "h-13 w-full rounded-[14px] border-2 px-4 text-base font-bold";
 
 function SendForm({ start, onChange }: { start: BookingStart; onChange: (change: Partial<BookingStart>) => void }) {
   const { user } = useAuth();
+  const { data: prices } = useApi<PriceList>("/public/prices");
   const path = bookingPath(start);
   return (
     <div className="flex flex-col gap-5">
-      <ChoicePicker
-        legend="From"
-        name="from"
-        options={CITY_LABELS}
-        selected={start.originCity}
-        onChange={(event) => onChange({ originCity: event.target.value as City })}
-      />
-      <ChoicePicker
-        legend="To"
-        name="to"
-        options={CITY_LABELS}
-        selected={start.city}
-        onChange={(event) => onChange({ city: event.target.value as City })}
-      />
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="from" className="font-bold">
+            From
+          </label>
+          <OptionsSelect
+            id="from"
+            options={CITY_LABELS}
+            value={start.originCity}
+            onChange={(originCity) => onChange({ originCity })}
+            className={SELECT}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between">
+            <label htmlFor="to" className="font-bold">
+              To
+            </label>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onChange({ originCity: start.city, city: start.originCity })}
+              className="h-8 rounded-[10px] px-2.5"
+            >
+              <ArrowUpDown aria-hidden="true" />
+              Swap
+            </Button>
+          </div>
+          <OptionsSelect
+            id="to"
+            options={CITY_LABELS}
+            value={start.city}
+            onChange={(city) => onChange({ city })}
+            className={SELECT}
+          />
+        </div>
+      </div>
       <div>
         <div className="flex justify-between font-bold">
           <label htmlFor="weight">Weight</label>
@@ -59,7 +86,12 @@ function SendForm({ start, onChange }: { start: BookingStart; onChange: (change:
         <p className="flex flex-col">
           <span className="text-muted-foreground">You pay</span>
           <span className="font-heading text-[26px] leading-tight font-extrabold tracking-tight whitespace-nowrap">
-            Ksh <RollingNumber value={estimateCost(start.weight)} />
+            Ksh{" "}
+            {prices ? (
+              <RollingNumber value={parcelPrice(prices, start.originCity, start.city, start.weight)} />
+            ) : (
+              <span aria-label="loading">...</span>
+            )}
           </span>
         </p>
         <Link
@@ -80,7 +112,7 @@ export function HomeHero() {
   const map = {
     from: start.originCity,
     to: start.city,
-    frame: NETWORK,
+    hasNetwork: true,
     marker: isSameCity ? start.city : undefined,
     hasVan: !isSameCity,
   };
@@ -91,15 +123,16 @@ export function HomeHero() {
       <DrawnRouteMap
         key={`${route}-phone`}
         {...map}
+        isWide
         size={{ width: 390, height: 260 }}
-        padding={{ top: 330, right: 110, bottom: 200, left: 130 }}
+        padding={{ top: 260, right: 90, bottom: 200, left: 110 }}
         className="absolute inset-x-0 top-0 h-68 lg:hidden"
       />
       <DrawnRouteMap
         key={route}
         {...map}
         size={{ width: 1100, height: 680 }}
-        padding={{ top: 170, right: 150, bottom: 170, left: 900 }}
+        padding={{ top: 140, right: 130, bottom: 130, left: 900 }}
         align="xMaxYMid"
         isWide
         className="absolute inset-0 hidden lg:block"

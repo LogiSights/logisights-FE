@@ -20,16 +20,16 @@ import {
 import { api, errorMessage } from "@/lib/api/client";
 import { useApi } from "@/lib/api/use-api";
 import { CITY_LABELS, PARCEL_TYPE_LABELS } from "@/lib/labels";
+import { parcelPrice } from "@/lib/sender/prices";
 import { readBookingStart } from "@/lib/sender/booking-start";
 import {
   bookingSchema,
-  estimateCost,
   PARCEL_SIZES,
   toBookingRequest,
   type BookingValues,
 } from "@/lib/sender/schemas";
 import { cn } from "@/lib/utils";
-import type { Parcel, PickupPoint } from "@/types/models";
+import type { Parcel, PickupPoint, PriceList } from "@/types/models";
 import { PaymentPanel } from "./payment-panel";
 
 const STEPS = ["Parcel details", "Recipient", "Review", "Pay"] as const;
@@ -125,6 +125,7 @@ export function BookingWizard() {
   const { data: pickupPoints, error: pickupPointsError } = useApi<PickupPoint[]>(
     `/pickup-points?city=${values.city}`
   );
+  const { data: prices } = useApi<PriceList>("/public/prices");
   const pickupPoint = pickupPoints?.find((point) => point.id === values.pickupPointId);
   const pickupPointAddress = pickupPoint && `${pickupPoint.name}, ${pickupPoint.address}`;
   const deliveryOptions = {
@@ -310,7 +311,9 @@ export function BookingWizard() {
               <div className="flex items-center justify-between rounded-[var(--radius-element)] bg-muted p-3">
                 <span className="text-sm text-muted-foreground">Cost</span>
                 <span className="font-heading text-base font-semibold">
-                  Ksh {estimateCost(values.weight).toLocaleString()}
+                  {prices
+                    ? `Ksh ${parcelPrice(prices, values.originCity, values.city, values.weight).toLocaleString()}`
+                    : "Shown before you pay"}
                 </span>
               </div>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">

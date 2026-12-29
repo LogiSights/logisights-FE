@@ -50,7 +50,8 @@ describe("toBackendPath", () => {
     expect(toBackendPath(["auth", "register"])).toBe("/auth/register");
   });
 
-  it("forwards public tracking and nothing else that is public", () => {
+  it("forwards public tracking and prices and nothing else that is public", () => {
+    expect(toBackendPath(["public", "prices"])).toBe("/public/prices");
     expect(toBackendPath(["public", "track", "LGS-1"])).toBe("/public/track/LGS-1");
     expect(toBackendPath(["public", "track"])).toBeNull();
     expect(toBackendPath(["public", "other"])).toBeNull();
