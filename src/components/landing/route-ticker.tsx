@@ -4,7 +4,6 @@ const ROUTES = [
   { from: "NAIROBI", to: "MOMBASA" },
   { from: "MOMBASA", to: "KISUMU" },
   { from: "KISUMU", to: "NAIROBI" },
-  { from: "NAIROBI", to: "NAKURU" },
   { from: "WESTLANDS", to: "CBD" },
   { from: "KILIMANI", to: "KAREN" },
 ];
