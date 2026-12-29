@@ -185,6 +185,22 @@ export interface ServiceHealth {
   detail: string;
 }
 
+export interface Notification {
+  id: string;
+  /** ACTION means the person has something to do. */
+  type: "ACTION" | "UPDATE" | "PAYMENT";
+  title: string;
+  body: string | null;
+  link: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface Inbox {
+  unread: number;
+  items: Notification[];
+}
+
 export interface Stat {
   label: string;
   value: number;

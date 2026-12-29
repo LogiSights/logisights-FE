@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useTheme } from "@/hooks/use-theme";
+import { NotificationBell } from "./notification-bell";
 import { SidebarNav } from "./sidebar-nav";
 import type { Role } from "@/types/models";
 
@@ -79,6 +80,8 @@ export function Navbar({ role }: { role: Role }) {
             <Moon size={18} aria-hidden="true" />
           )}
         </Button>
+
+        <NotificationBell />
 
         <DropdownMenu>
           <DropdownMenuTrigger

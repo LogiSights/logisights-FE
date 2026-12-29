@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Sora, IBM_Plex_Sans, Geist_Mono } from "next/font/google";
-import { Toaster } from "sonner";
 import { AuthProvider } from "@/lib/auth/auth-context";
+import { Messages } from "@/components/shared/messages";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
@@ -38,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AuthProvider>
           <TooltipProvider>{children}</TooltipProvider>
         </AuthProvider>
-        <Toaster richColors closeButton position="bottom-right" offset={20} duration={5000} />
+        <Messages />
       </body>
     </html>
   );
