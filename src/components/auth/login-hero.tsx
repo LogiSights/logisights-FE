@@ -1,12 +1,6 @@
 import Image from "next/image";
 import { Truck, MapPin, ShieldCheck } from "lucide-react";
 
-const TRUST_STATS = [
-  { label: "Parcels tracked", value: "12,500+" },
-  { label: "Cities covered", value: "3" },
-  { label: "On-time delivery", value: "96%" },
-];
-
 export function LoginHero() {
   return (
     <div className="relative hidden overflow-hidden bg-navy lg:flex lg:w-1/2 lg:flex-col lg:justify-between lg:p-10 xl:p-14">
@@ -49,15 +43,7 @@ export function LoginHero() {
             booking to delivery in real time.
           </p>
         </div>
-        <dl className="grid grid-cols-3 gap-4 border-t border-white/10 pt-6">
-          {TRUST_STATS.map((stat) => (
-            <div key={stat.label}>
-              <dt className="text-xs text-white/60">{stat.label}</dt>
-              <dd className="font-heading text-lg font-semibold text-white">{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="flex items-center gap-4 text-xs text-white/60">
+        <div className="flex items-center gap-4 border-t border-white/10 pt-6 text-xs text-white/60">
           <span className="flex items-center gap-1.5">
             <ShieldCheck size={14} aria-hidden="true" />
             Secure by design

@@ -5,7 +5,6 @@ import { useRef } from "react";
 import { motion, useMotionValue, useScroll, useSpring, useTransform } from "framer-motion";
 import { ArrowRight, LayoutDashboard, MapPin, Send, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { MagneticButton } from "@/components/landing/magnetic-button";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
@@ -15,8 +14,6 @@ const ORBIT_NODES = [
   { icon: MapPin, style: { top: "68%", left: "6%" }, live: false },
   { icon: LayoutDashboard, style: { top: "88%", left: "22%" }, live: false },
 ];
-
-const AVATAR_INITIALS = ["MW", "JK", "AO"];
 
 const FLOATING_CARDS = [
   {
@@ -158,23 +155,9 @@ export function Hero() {
               </motion.div>
             </div>
 
-            <div className="relative flex items-center gap-4 border-t border-white/10 pt-6">
-              <div className="flex -space-x-2.5">
-                {AVATAR_INITIALS.map((initials) => (
-                  <Avatar key={initials} className="border-2 border-navy">
-                    <AvatarFallback className="bg-white/10 text-xs font-medium text-white">
-                      {initials}
-                    </AvatarFallback>
-                  </Avatar>
-                ))}
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-white">Join 12,500+ parcels tracked</p>
-                <p className="text-xs text-white/50">
-                  Trusted across Nairobi, Mombasa and Kisumu
-                </p>
-              </div>
-            </div>
+            <p className="relative border-t border-white/10 pt-6 text-sm text-white/65">
+              Serving Nairobi, Mombasa and Kisumu
+            </p>
           </div>
         </div>
       </div>
