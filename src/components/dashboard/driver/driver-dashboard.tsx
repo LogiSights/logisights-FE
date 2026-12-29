@@ -1,248 +1,210 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Undo2, MapPin, Clock, Wallet, Gauge } from "lucide-react";
-import { toast } from "sonner";
+import { useState } from "react";
+import { MapPin, Package, Phone, Store } from "lucide-react";
+import { DetailField, DetailFieldGrid, DetailSection, DetailSheet } from "@/components/shared/detail-sheet";
+import { LoadState } from "@/components/shared/load-state";
 import { StatCard } from "@/components/shared/stat-card";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  DetailSheet,
-  DetailField,
-  DetailFieldGrid,
-  DetailSection,
-} from "@/components/shared/detail-sheet";
-import { cn } from "@/lib/utils";
-import {
-  driverTasks as initialTasks,
-  EARNINGS_PER_DELIVERY_KSH,
-  type DeliveryTask,
-  type DeliveryTaskStatus,
-} from "@/lib/mock/driver";
+import { Switch } from "@/components/ui/switch";
+import { useAction } from "@/hooks/use-action";
+import { api } from "@/lib/api/client";
+import { useApi } from "@/lib/api/use-api";
+import { CITY_LABELS, destinationOf, PARCEL_TYPE_LABELS, STATUS_LABELS } from "@/lib/labels";
+import { driverNextStep, isOpenTask, NEXT_STATUSES } from "@/lib/parcel-status";
+import type { DriverSummary, Parcel, ParcelStatus } from "@/types/models";
 
-const STATUS_SEQUENCE: DeliveryTaskStatus[] = [
-  "PENDING",
-  "PICKED_UP",
-  "IN_TRANSIT",
-  "DELIVERED",
-];
+const REFRESH_MS = 30_000;
 
-const STATUS_LABEL: Record<DeliveryTaskStatus, string> = {
-  PENDING: "Pending",
-  PICKED_UP: "Picked up",
-  IN_TRANSIT: "In transit",
-  DELIVERED: "Delivered",
-};
+type Move = (parcel: Parcel, status: ParcelStatus, note?: string) => Promise<boolean>;
 
-const STATUS_STYLES: Record<DeliveryTaskStatus, string> = {
-  PENDING: "bg-warning/15 text-warning border-warning/30",
-  PICKED_UP: "bg-info/15 text-info border-info/30",
-  IN_TRANSIT: "bg-info/15 text-info border-info/30",
-  DELIVERED: "bg-success/15 text-success border-success/30",
-};
+function NextStepButton({ parcel, isBusy, onMove }: { parcel: Parcel; isBusy: boolean; onMove: Move }) {
+  const next = driverNextStep(parcel);
+  if (!next) {
+    return <span className="text-xs text-muted-foreground">The pickup agent checks it in</span>;
+  }
+  return (
+    <Button size="sm" disabled={isBusy} onClick={() => onMove(parcel, next.status)}>
+      {next.label}
+    </Button>
+  );
+}
 
-const NEXT_ACTION_LABEL: Record<DeliveryTaskStatus, string> = {
-  PENDING: "Mark picked up",
-  PICKED_UP: "Mark in transit",
-  IN_TRANSIT: "Mark delivered",
-  DELIVERED: "Completed",
-};
-
-function nextStatus(status: DeliveryTaskStatus): DeliveryTaskStatus | null {
-  const index = STATUS_SEQUENCE.indexOf(status);
-  return index < STATUS_SEQUENCE.length - 1 ? STATUS_SEQUENCE[index + 1] : null;
+function ProblemForm({ parcel, isBusy, onMove }: { parcel: Parcel; isBusy: boolean; onMove: Move }) {
+  const [reason, setReason] = useState("");
+  return (
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (await onMove(parcel, "FAILED", reason.trim())) setReason("");
+      }}
+    >
+      <Label htmlFor="reason">What went wrong?</Label>
+      <Input
+        id="reason"
+        value={reason}
+        placeholder="For example, nobody was home"
+        onChange={(event) => setReason(event.target.value)}
+      />
+      <Button type="submit" size="sm" variant="outline" disabled={isBusy || !reason.trim()}>
+        Report failed delivery
+      </Button>
+    </form>
+  );
 }
 
 export function DriverDashboard() {
-  const [isOnline, setIsOnline] = useState(true);
-  const [tasks, setTasks] = useState<DeliveryTask[]>(initialTasks);
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  const selectedTask = tasks.find((task) => task.id === selectedTaskId) ?? null;
+  const { data: tasks, error, reload } = useApi<Parcel[]>("/driver/tasks", REFRESH_MS);
+  const { data: summary, reload: reloadSummary } = useApi<DriverSummary>("/driver/earnings", REFRESH_MS);
+  const { run, isBusy } = useAction();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const completedCount = useMemo(
-    () => tasks.filter((task) => task.status === "DELIVERED").length,
-    [tasks]
-  );
-  const pendingCount = tasks.length - completedCount;
-  const earnings = completedCount * EARNINGS_PER_DELIVERY_KSH;
-  const totalDistance = useMemo(
-    () => tasks.reduce((sum, task) => sum + task.distanceKm, 0),
-    [tasks]
-  );
+  const openTasks = tasks?.filter(isOpenTask) ?? [];
+  const selected = tasks?.find((task) => task.id === selectedId);
 
-  function handleToggleOnline(checked: boolean) {
-    setIsOnline(checked);
-    toast.info(checked ? "You are now online" : "You went offline");
-  }
-
-  function handleAdvance(taskId: string) {
-    if (!isOnline) {
-      toast.error("You must be online to update status");
-      return;
-    }
-    setTasks((current) =>
-      current.map((task) => {
-        if (task.id !== taskId) return task;
-        const next = nextStatus(task.status);
-        if (!next) return task;
-        if (next === "DELIVERED") toast.success(`Parcel ${task.id} delivered!`);
-        else toast.info(`Parcel ${task.id} marked ${STATUS_LABEL[next].toLowerCase()}`);
-        return { ...task, status: next, history: [...task.history, task.status] };
-      })
+  async function handleToggleOnline(available: boolean) {
+    await run(
+      () => api("/driver/availability", "PATCH", { available }),
+      available ? "You are online" : "You are offline"
     );
+    reloadSummary();
   }
 
-  function handleUndo(taskId: string) {
-    setTasks((current) =>
-      current.map((task) => {
-        if (task.id !== taskId || task.history.length === 0) return task;
-        const history = [...task.history];
-        const previous = history.pop()!;
-        toast.info(`Status reverted to ${STATUS_LABEL[previous]}`);
-        return { ...task, status: previous, history };
-      })
+  const handleMove: Move = async (parcel, status, note) => {
+    const moved = await run(
+      () => api(`/driver/tasks/${parcel.id}/status`, "PATCH", { status, note }),
+      `${parcel.trackingId}: ${STATUS_LABELS[status].toLowerCase()}`
     );
-  }
+    // Also after a refusal, because it means the parcel is not in the state shown.
+    reload();
+    reloadSummary();
+    return moved;
+  };
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-heading text-xl font-semibold">Driver dashboard</h1>
-        <div className="flex items-center gap-2">
-          <Label htmlFor="online-toggle" className="text-sm text-muted-foreground">
-            {isOnline ? "Online" : "Offline"}
-          </Label>
-          <Switch id="online-toggle" checked={isOnline} onCheckedChange={handleToggleOnline} />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard stat={{ label: "Delivered today", value: completedCount, icon: "CheckCircle2" }} />
-        <StatCard stat={{ label: "Remaining stops", value: pendingCount, icon: "Truck" }} />
-        <StatCard stat={{ label: "Earnings (Ksh)", value: earnings, icon: "Wallet" }} />
-        <StatCard stat={{ label: "Distance (km)", value: totalDistance, icon: "Gauge" }} />
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <h2 className="font-heading text-sm font-semibold">Today&apos;s route</h2>
-        {tasks.map((task) => (
-          <div
-            key={task.id}
-            role="button"
-            tabIndex={0}
-            onClick={() => setSelectedTaskId(task.id)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                setSelectedTaskId(task.id);
-              }
-            }}
-            className="flex cursor-pointer flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-card p-4 text-left transition-colors hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-2">
-                <span className="font-medium">{task.recipientName}</span>
-                <Badge variant="outline" className={cn("font-medium", STATUS_STYLES[task.status])}>
-                  {STATUS_LABEL[task.status]}
-                </Badge>
-              </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1">
-                  <MapPin size={13} aria-hidden="true" />
-                  {task.address}
-                </span>
-                <span className="flex items-center gap-1">
-                  <Clock size={13} aria-hidden="true" />
-                  {task.timeWindow}
-                </span>
-                <span className="flex items-center gap-1">
-                  <Gauge size={13} aria-hidden="true" />
-                  {task.distanceKm} km
-                </span>
-                <span className="flex items-center gap-1">
-                  <Wallet size={13} aria-hidden="true" />
-                  {task.id}
-                </span>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              {task.history.length > 0 && (
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label="Undo status"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    handleUndo(task.id);
-                  }}
-                >
-                  <Undo2 size={16} aria-hidden="true" />
-                </Button>
-              )}
-              <Button
-                size="sm"
-                disabled={task.status === "DELIVERED"}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  handleAdvance(task.id);
-                }}
-              >
-                {NEXT_ACTION_LABEL[task.status]}
-              </Button>
-            </div>
+        {summary && (
+          <div className="flex items-center gap-2">
+            <Label htmlFor="online-toggle" className="text-sm text-muted-foreground">
+              {summary.available ? "Online, taking new parcels" : "Offline, no new parcels"}
+            </Label>
+            <Switch
+              id="online-toggle"
+              checked={summary.available}
+              disabled={isBusy}
+              onCheckedChange={handleToggleOnline}
+            />
           </div>
-        ))}
+        )}
       </div>
+
+      {!tasks || !summary ? (
+        <LoadState error={error} onRetry={reload} />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatCard stat={{ label: "Stops left", value: openTasks.length, icon: "Truck" }} />
+            <StatCard
+              stat={{ label: "Delivered today", value: summary.deliveredToday, icon: "CheckCircle2" }}
+            />
+            <StatCard
+              stat={{ label: "All deliveries", value: summary.completedDeliveries, icon: "ClipboardList" }}
+            />
+            <StatCard
+              stat={{ label: "Total earned (Ksh)", value: summary.totalEarningsKes, icon: "Wallet" }}
+            />
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <h2 className="font-heading text-sm font-semibold">Your parcels</h2>
+            {openTasks.length === 0 && (
+              <p className="rounded-[var(--radius-card)] border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+                No parcels to move right now. New ones appear here when they are assigned to you.
+              </p>
+            )}
+            {openTasks.map((task) => (
+              <div
+                key={task.id}
+                className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{task.recipientName}</span>
+                    <StatusBadge status={task.status} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1">
+                      {task.pickupPointId ? (
+                        <Store size={13} aria-label="Pickup point" />
+                      ) : (
+                        <MapPin size={13} aria-hidden="true" />
+                      )}
+                      {destinationOf(task)}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Package size={13} aria-hidden="true" />
+                      {task.trackingId}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button size="sm" variant="ghost" onClick={() => setSelectedId(task.id)}>
+                    Details
+                  </Button>
+                  <NextStepButton parcel={task} isBusy={isBusy} onMove={handleMove} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
       <DetailSheet
-        open={selectedTask !== null}
-        onOpenChange={(open) => !open && setSelectedTaskId(null)}
-        title={selectedTask?.recipientName}
-        description={selectedTask?.id}
+        open={selected !== undefined}
+        onOpenChange={(open) => !open && setSelectedId(null)}
+        title={selected?.recipientName}
+        description={selected?.trackingId}
       >
-        {selectedTask && (
+        {selected && (
           <>
             <div className="flex items-center justify-between">
-              <Badge
-                variant="outline"
-                className={cn("font-medium", STATUS_STYLES[selectedTask.status])}
-              >
-                {STATUS_LABEL[selectedTask.status]}
-              </Badge>
-              <div className="flex items-center gap-2">
-                {selectedTask.history.length > 0 && (
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label="Undo status"
-                    onClick={() => handleUndo(selectedTask.id)}
-                  >
-                    <Undo2 size={16} aria-hidden="true" />
-                  </Button>
-                )}
-                <Button
-                  size="sm"
-                  disabled={selectedTask.status === "DELIVERED"}
-                  onClick={() => handleAdvance(selectedTask.id)}
-                >
-                  {NEXT_ACTION_LABEL[selectedTask.status]}
-                </Button>
-              </div>
+              <StatusBadge status={selected.status} />
+              {isOpenTask(selected) && (
+                <NextStepButton parcel={selected} isBusy={isBusy} onMove={handleMove} />
+              )}
             </div>
-
-            <DetailSection title="Stop details">
+            <DetailSection title="Stop">
               <DetailFieldGrid>
-                <DetailField label="Address" value={selectedTask.address} />
-                <DetailField label="Time window" value={selectedTask.timeWindow} />
-                <DetailField label="Distance" value={`${selectedTask.distanceKm} km`} />
+                <DetailField label="From" value={CITY_LABELS[selected.originCity]} />
                 <DetailField
-                  label="Earnings"
-                  value={`Ksh ${EARNINGS_PER_DELIVERY_KSH.toLocaleString()}`}
+                  label={selected.pickupPointId ? "Pickup point" : "Deliver to"}
+                  value={destinationOf(selected)}
                 />
+                <DetailField label="Weight" value={`${selected.weightKg} kg`} />
+                <DetailField label="Type" value={PARCEL_TYPE_LABELS[selected.parcelType]} />
               </DetailFieldGrid>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                nativeButton={false}
+                render={<a href={`tel:+${selected.recipientPhone.replace(/\D/g, "")}`} />}
+              >
+                <Phone size={14} aria-hidden="true" />
+                Call {selected.recipientPhone}
+              </Button>
             </DetailSection>
+            {isOpenTask(selected) && NEXT_STATUSES[selected.status].includes("FAILED") && (
+              <DetailSection title="Problem">
+                <ProblemForm key={selected.id} parcel={selected} isBusy={isBusy} onMove={handleMove} />
+              </DetailSection>
+            )}
           </>
         )}
       </DetailSheet>

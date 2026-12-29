@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { LayoutDashboard, Truck, PackageSearch, ClipboardList } from "lucide-react";
+import { LayoutDashboard, Truck, Package, PackageSearch, ClipboardList, Store, Users } from "lucide-react";
 import type { Role } from "@/types/models";
 
 export interface NavItem {
@@ -15,5 +15,10 @@ export const NAV_ITEMS: Record<Role, NavItem[]> = {
   ],
   DRIVER: [{ label: "Dashboard", href: "/driver", icon: Truck }],
   PICKUP: [{ label: "Dashboard", href: "/pickup", icon: ClipboardList }],
-  ADMIN: [{ label: "Dashboard", href: "/admin", icon: LayoutDashboard }],
+  ADMIN: [
+    { label: "Overview", href: "/admin", icon: LayoutDashboard },
+    { label: "Parcels", href: "/admin/parcels", icon: Package },
+    { label: "Pickup points", href: "/admin/pickup-points", icon: Store },
+    { label: "Users", href: "/admin/users", icon: Users },
+  ],
 };

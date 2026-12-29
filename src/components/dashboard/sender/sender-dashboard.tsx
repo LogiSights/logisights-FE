@@ -5,18 +5,12 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { Package, ArrowUpRight } from "lucide-react";
 import { StatCard } from "@/components/shared/stat-card";
+import { OptionsSelect } from "@/components/shared/options-select";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { DetailSheet } from "@/components/shared/detail-sheet";
 import { LoadState } from "@/components/shared/load-state";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useApi } from "@/lib/api/use-api";
 import { destinationOf, STATUS_LABELS } from "@/lib/labels";
 import { isMoving, trackingProgress } from "@/lib/sender/tracking";
@@ -143,22 +137,13 @@ export function SenderDashboard() {
                   : "No parcels match your filters."
               }
               filters={
-                <Select
-                  items={STATUS_FILTERS}
+                <OptionsSelect
+                  label="Filter by status"
+                  className="w-full sm:w-44"
+                  options={STATUS_FILTERS}
                   value={statusFilter}
-                  onValueChange={(value) => setStatusFilter(value as ParcelStatus | "ALL")}
-                >
-                  <SelectTrigger className="w-full sm:w-44" aria-label="Filter by status">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(STATUS_FILTERS).map(([value, label]) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  onChange={setStatusFilter}
+                />
               }
             />
           </div>

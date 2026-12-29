@@ -12,13 +12,12 @@ flowchart TD
         Sender["/sender (dashboard, booking, tracking)"]
         Driver["/driver (dashboard, delivery tasks)"]
         Pickup["/pickup (inventory, activity log)"]
-        Admin["/admin (users, analytics)"]
+        Admin["/admin (overview, parcels, pickup points, users)"]
     end
 
     AuthCtx["AuthProvider / useAuth\n(src/lib/auth)"]
     Session["/api/session\n(httpOnly cookie)"]
     Proxy["/api/backend/*\n(adds the session token)"]
-    Mock["src/lib/mock/*\n(seed data for all dashboards)"]
 
     Login --> AuthCtx
     Sender --> AuthCtx
@@ -29,14 +28,13 @@ flowchart TD
     AuthCtx --> Proxy
 
     Sender --> Proxy
-    Driver --> Mock
-    Pickup --> Mock
-    Admin --> Mock
+    Driver --> Proxy
+    Pickup --> Proxy
+    Admin --> Proxy
 
     API[["logisights-be REST API"]]
     Session --> API
     Proxy --> API
-    Mock -.->|"planned replacement"| Proxy
 ```
 
 ## Sessions and API access
@@ -49,9 +47,12 @@ The browser never talks to `logisights-be` directly and never sees the token.
 - **A 401 from the API ends the session** and returns the user to the login page. If the API cannot be reached, the user stays signed in and can try again.
 - **Route gating by role** (`src/lib/auth/roles.ts`) is a convenience. The API's own role checks are the security boundary.
 
-## What is still mocked
+## Moving parcels
 
-- **The driver, pickup and admin dashboards read `src/lib/mock/*`**, static arrays shaped to match `src/types/models.ts`. Each will be replaced with calls through `src/lib/api/client.ts`.
+- **Allowed steps** are in `src/lib/parcel-status.ts`, a copy of the API's `ParcelStatus.next()`. It decides which buttons appear. The API still checks every change.
+- **Drivers get one next step per parcel.** A parcel for a pickup point ends with the agent checking it in, so the driver has no "Mark delivered" button for it.
+- **There is no undo.** An admin corrects a mistake from the parcels page, within the same allowed steps.
+- **After any change the lists reload**, also when the API refuses, because a refusal usually means the screen was out of date.
 
 ## Booking and payment
 

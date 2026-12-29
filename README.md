@@ -42,7 +42,8 @@ src/
   lib/
     api/          browser API client
     auth/         auth context, form schemas, role/route mapping
-    mock/         seed data for parcels, users, and stats
+    admin/        chart data helpers
+    sender/       booking, payment and tracking logic
     server/       session cookie and API proxy helpers
     utils.ts
   types/          shared domain models

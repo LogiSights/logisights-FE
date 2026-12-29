@@ -1,6 +1,4 @@
 import {
-  TrendingDown,
-  TrendingUp,
   Truck,
   CheckCircle2,
   Clock,
@@ -35,7 +33,6 @@ function renderStatIcon(name?: string) {
 
 export function StatCard({ stat, className }: { stat: Stat; className?: string }) {
   const icon = renderStatIcon(stat.icon);
-  const isPositive = (stat.change ?? 0) >= 0;
 
   return (
     <div
@@ -56,21 +53,6 @@ export function StatCard({ stat, className }: { stat: Stat; className?: string }
         <span className="font-heading text-2xl font-semibold text-foreground">
           {stat.value.toLocaleString()}
         </span>
-        {stat.change !== undefined && (
-          <span
-            className={cn(
-              "flex items-center gap-0.5 text-xs font-medium",
-              isPositive ? "text-success" : "text-destructive"
-            )}
-          >
-            {isPositive ? (
-              <TrendingUp size={14} aria-hidden="true" />
-            ) : (
-              <TrendingDown size={14} aria-hidden="true" />
-            )}
-            {Math.abs(stat.change)}%
-          </span>
-        )}
       </div>
     </div>
   );

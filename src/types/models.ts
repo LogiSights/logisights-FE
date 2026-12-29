@@ -66,9 +66,94 @@ export interface Payment {
   status: "PENDING" | "SUCCESS" | "FAILED";
 }
 
+export interface DriverSummary {
+  driverId: string;
+  available: boolean;
+  totalEarningsKes: number;
+  completedDeliveries: number;
+  deliveredToday: number;
+}
+
+export interface PickupInventoryItem {
+  id: string;
+  pickupPointId: string;
+  trackingId: string;
+  recipientName: string;
+  recipientPhone: string;
+  dateArrived: string;
+  daysWaiting: number;
+}
+
+export interface PickupSummary {
+  awaitingPickup: number;
+  checkedInToday: number;
+  checkedOutToday: number;
+}
+
+export interface PickupActivity {
+  id: string;
+  trackingId: string;
+  action: "CHECK_IN" | "CHECK_OUT";
+  staffName: string;
+  createdAt: string;
+}
+
+export interface AdminParcel {
+  parcel: Parcel;
+  senderName: string | null;
+  driverName: string | null;
+}
+
+export interface AdminParcelPage {
+  items: AdminParcel[];
+  total: number;
+  page: number;
+  size: number;
+}
+
+export interface AdminDriver {
+  id: string;
+  name: string;
+  phone: string | null;
+  available: boolean;
+  openParcels: number;
+}
+
+export interface AdminPickupPoint extends PickupPoint {
+  staffUserId: string | null;
+  staffName: string | null;
+}
+
+export interface AdminSummary {
+  totalUsers: number;
+  activeDrivers: number;
+  parcelsToday: number;
+  revenueToday: number;
+}
+
+export interface TrendPoint {
+  day: string;
+  deliveries: number;
+}
+
+export interface StatusCount {
+  status: ParcelStatus;
+  count: number;
+}
+
+export interface CityVolume {
+  city: City;
+  volume: number;
+}
+
+export interface ServiceHealth {
+  name: string;
+  status: "OPERATIONAL" | "DEGRADED" | "DOWN" | "NOT_CONFIGURED";
+  detail: string;
+}
+
 export interface Stat {
   label: string;
   value: number;
-  change?: number;
   icon?: string;
 }

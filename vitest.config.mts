@@ -22,7 +22,6 @@ export default defineConfig({
       reporter: ["text", "html", "lcov"],
       include: ["src/lib/**/*.{ts,tsx}"],
       exclude: [
-        "src/lib/mock/**",
         "**/*.d.ts",
       ],
       thresholds: {

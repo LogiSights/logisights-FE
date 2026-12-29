@@ -1,4 +1,4 @@
-import type { City, Parcel, ParcelStatus, ParcelType } from "@/types/models";
+import type { City, Parcel, ParcelStatus, ParcelType, Role } from "@/types/models";
 
 export const CITY_LABELS: Record<City, string> = {
   NAIROBI: "Nairobi",
@@ -20,6 +20,13 @@ export const PARCEL_TYPE_LABELS: Record<ParcelType, string> = {
   STANDARD: "Standard",
   EXPRESS: "Express",
   FRAGILE: "Fragile",
+};
+
+export const ROLE_LABELS: Record<Role, string> = {
+  SENDER: "Sender",
+  DRIVER: "Driver",
+  PICKUP: "Pickup agent",
+  ADMIN: "Admin",
 };
 
 /** The delivery address with its city, unless the address already ends with it. */
