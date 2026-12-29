@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function TrackPage() {
   return (
-    <TrackingShell>
+    <TrackingShell back={{ href: "/", label: "Back to home" }}>
       <h1 className="text-[26px] leading-[1.03] font-extrabold tracking-tight lg:text-[32px]">Track a parcel</h1>
       <TrackForm />
     </TrackingShell>

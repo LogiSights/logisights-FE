@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { BackLink, type BackTo } from "@/components/look/back-link";
 import { MapCredit, RouteMap } from "@/components/look/route-map";
 import { cn } from "@/lib/utils";
 
@@ -9,12 +10,14 @@ export function AuthShell({
   intro,
   headline = "Parcels between Nairobi, Mombasa and Kisumu.",
   hasLongForm = false,
+  back = { href: "/", label: "Back to home" },
   children,
 }: {
   title: string;
   intro?: string;
   headline?: string;
   hasLongForm?: boolean;
+  back?: BackTo;
   children: ReactNode;
 }) {
   return (
@@ -64,6 +67,7 @@ export function AuthShell({
 
       <main className="flex flex-1 justify-center px-5 py-7 lg:items-center lg:px-10 lg:py-12">
         <div className="flex w-full max-w-[440px] flex-col gap-6">
+          <BackLink {...back} />
           <div className="flex flex-col gap-2.5">
             <h1 className="text-[26px] leading-[1.03] font-extrabold tracking-tight text-balance lg:text-[32px]">
               {title}

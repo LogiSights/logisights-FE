@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { useApi } from "@/lib/api/use-api";
@@ -9,6 +8,8 @@ import { parcelHeadline, parcelRoute, trackingProgress } from "@/lib/sender/trac
 import { cn } from "@/lib/utils";
 import type { ParcelStatus, PublicTracking } from "@/types/models";
 import { TrackingShell } from "./tracking-shell";
+
+const BACK = { href: "/track", label: "Track another parcel" };
 
 const REFRESH_MS = 60_000;
 
@@ -70,7 +71,7 @@ export function PublicTracker({ trackingId }: { trackingId: string }) {
 
   if (!parcel) {
     return (
-      <TrackingShell reference={trackingId}>
+      <TrackingShell reference={trackingId} back={BACK}>
         {error ? (
           <div role="alert" className="flex flex-col gap-5">
             <h1 className="text-[26px] leading-[1.03] font-extrabold tracking-tight text-balance">{error}</h1>
@@ -80,9 +81,6 @@ export function PublicTracker({ trackingId }: { trackingId: string }) {
             <Button size="xl" onClick={reload}>
               Try again
             </Button>
-            <Link href="/track" className="font-bold text-secondary underline underline-offset-3">
-              Track another parcel
-            </Link>
           </div>
         ) : (
           <p role="status" className="text-[15px] text-muted-foreground">
@@ -97,7 +95,7 @@ export function PublicTracker({ trackingId }: { trackingId: string }) {
   const estimate = isOnItsWay ? describeEstimate(parcel) : null;
 
   return (
-    <TrackingShell route={parcelRoute(parcel)} reference={parcel.trackingId}>
+    <TrackingShell route={parcelRoute(parcel)} reference={parcel.trackingId} back={BACK}>
       <div className="flex flex-col gap-2.5">
         <h1 className="text-[26px] leading-[1.03] font-extrabold tracking-tight text-balance lg:text-[32px]">
           {parcelHeadline(parcel)}

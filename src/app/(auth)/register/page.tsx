@@ -10,7 +10,7 @@ export default function RegisterPage() {
   return (
     <AuthShell
       title="Create your account"
-      headline="Book a parcel, pay with M-Pesa and follow it to the door."
+      headline="Book a parcel, pay with M‑Pesa and follow it to the door."
       hasLongForm
     >
       <Suspense>
