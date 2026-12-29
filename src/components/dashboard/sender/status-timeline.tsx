@@ -40,11 +40,11 @@ export function StatusTimeline({
                 orientation === "horizontal" && "w-full"
               )}
             >
-              {orientation === "horizontal" && index > 0 && (
+              {orientation === "horizontal" && (
                 <span
                   className={cn(
                     "h-0.5 flex-1",
-                    isComplete || isCurrent ? "bg-primary" : "bg-border"
+                    index === 0 ? "bg-transparent" : isComplete || isCurrent ? "bg-primary" : "bg-border"
                   )}
                 />
               )}
@@ -68,11 +68,11 @@ export function StatusTimeline({
                   index + 1
                 )}
               </span>
-              {orientation === "horizontal" && index < steps.length - 1 && (
+              {orientation === "horizontal" && (
                 <span
                   className={cn(
                     "h-0.5 flex-1",
-                    index < currentIndex ? "bg-primary" : "bg-border"
+                    index === steps.length - 1 ? "bg-transparent" : index < currentIndex ? "bg-primary" : "bg-border"
                   )}
                 />
               )}

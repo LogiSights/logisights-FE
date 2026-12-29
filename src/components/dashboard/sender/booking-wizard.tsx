@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, useWatch, Controller, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
@@ -16,66 +17,141 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { api, errorMessage } from "@/lib/api/client";
+import { useApi } from "@/lib/api/use-api";
+import { CITY_LABELS, PARCEL_TYPE_LABELS } from "@/lib/labels";
 import {
   bookingSchema,
   estimateCost,
-  KENYAN_CITIES,
+  PARCEL_SIZES,
+  toBookingRequest,
   type BookingValues,
 } from "@/lib/sender/schemas";
 import { cn } from "@/lib/utils";
+import type { Parcel, PickupPoint } from "@/types/models";
+import { PaymentPanel } from "./payment-panel";
 
-const STEPS = ["Parcel details", "Recipient", "Review & pay"] as const;
-const PARCEL_SIZES = ["Small (Box)", "Medium (Box)", "Large (Box)"];
-const PARCEL_TYPES = ["Standard", "Express", "Fragile"];
+const STEPS = ["Parcel details", "Recipient", "Review", "Pay"] as const;
+const REVIEW_STEP = 2;
+const PAY_STEP = 3;
 
 const STEP_FIELDS: Record<number, (keyof BookingValues)[]> = {
-  0: ["weight", "dimensions", "type"],
-  1: ["recipientName", "recipientPhone", "address", "city"],
-  2: [],
+  0: ["originCity", "weight", "size", "type"],
+  1: ["recipientName", "recipientPhone", "recipientEmail", "city", "pickupPointId", "address"],
 };
+
+const SIZE_LABELS = Object.fromEntries(
+  Object.entries(PARCEL_SIZES).map(([value, { label }]) => [value, label])
+);
+
+function SelectField({
+  control,
+  name,
+  label,
+  options,
+  onChanged,
+}: {
+  control: Control<BookingValues>;
+  name: "originCity" | "city" | "size" | "type" | "pickupPointId";
+  label: string;
+  options: Record<string, string>;
+  onChanged?: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={name}>{label}</Label>
+      <Controller
+        control={control}
+        name={name}
+        render={({ field }) => (
+          <Select
+            items={options}
+            value={field.value}
+            onValueChange={(value) => {
+              field.onChange(value);
+              onChanged?.();
+            }}
+          >
+            <SelectTrigger id={name} className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(options).map(([value, text]) => (
+                <SelectItem key={value} value={value}>
+                  {text}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      />
+    </div>
+  );
+}
 
 export function BookingWizard() {
   const router = useRouter();
   const [step, setStep] = useState(0);
+  const [booked, setBooked] = useState<Parcel | null>(null);
 
   const {
     register,
     handleSubmit,
     control,
     trigger,
-    watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<BookingValues>({
     resolver: zodResolver(bookingSchema),
+    mode: "onTouched",
     defaultValues: {
+      originCity: "NAIROBI",
       weight: 1,
-      dimensions: "Small (Box)",
-      type: "Standard",
+      size: "SMALL",
+      type: "STANDARD",
       recipientName: "",
       recipientPhone: "",
+      recipientEmail: "",
+      city: "NAIROBI",
+      pickupPointId: "",
       address: "",
-      city: "Nairobi",
-      pickupPoint: "",
     },
   });
 
-  const weight = watch("weight") || 0;
-  const cost = estimateCost(Number(weight) || 0);
+  const values = useWatch({ control }) as BookingValues;
+  const { data: pickupPoints, error: pickupPointsError } = useApi<PickupPoint[]>(
+    `/pickup-points?city=${values.city}`
+  );
+  const pickupPoint = pickupPoints?.find((point) => point.id === values.pickupPointId);
+  const pickupPointAddress = pickupPoint && `${pickupPoint.name}, ${pickupPoint.address}`;
+  const deliveryOptions = {
+    "": "Deliver to an address",
+    ...Object.fromEntries(
+      (pickupPoints ?? []).map((point) => [point.id, `Collect at ${point.name}`])
+    ),
+  };
 
   async function handleNext() {
     const valid = await trigger(STEP_FIELDS[step]);
-    if (valid) setStep((current) => Math.min(current + 1, STEPS.length - 1));
+    if (valid) setStep((current) => Math.min(current + 1, REVIEW_STEP));
   }
 
   function handleBack() {
     setStep((current) => Math.max(current - 1, 0));
   }
 
-  async function onSubmit() {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    const trackingId = `KE-00${Math.floor(Math.random() * 900 + 100)}`;
-    toast.success(`Parcel booked successfully! ID: ${trackingId}`);
-    router.push("/sender");
+  async function onSubmit(submitted: BookingValues) {
+    try {
+      const parcel = await api<Parcel>(
+        "/parcels",
+        "POST",
+        toBookingRequest(submitted, pickupPointAddress)
+      );
+      setBooked(parcel);
+      setStep(PAY_STEP);
+    } catch (error) {
+      toast.error(errorMessage(error));
+    }
   }
 
   return (
@@ -112,172 +188,176 @@ export function BookingWizard() {
         ))}
       </ol>
 
-      <form
-        onSubmit={handleSubmit(onSubmit)}
-        className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border bg-card p-4 sm:p-6"
-      >
-        {step === 0 && (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="weight">Weight (kg)</Label>
-              <Input
-                id="weight"
-                type="number"
-                step="0.1"
-                min="0.1"
-                {...register("weight", { valueAsNumber: true })}
-              />
-              {errors.weight && (
-                <p className="text-xs text-destructive">{errors.weight.message}</p>
-              )}
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>Package size</Label>
-              <Controller
+      {booked ? (
+        <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border bg-card p-4 sm:p-6">
+          <p role="status" className="text-sm">
+            Parcel <span className="font-semibold">{booked.trackingId}</span> is booked. We collect
+            it once it is paid.
+          </p>
+          <PaymentPanel
+            parcel={booked}
+            onPaid={() => router.push(`/sender/track/${booked.trackingId}`)}
+          />
+          <Button variant="ghost" nativeButton={false} render={<Link href="/sender" />}>
+            Pay later
+          </Button>
+        </div>
+      ) : (
+        <form
+          noValidate
+          // Enter in a field moves to the next step instead of booking early.
+          onSubmit={(event) => {
+            if (step === REVIEW_STEP) return handleSubmit(onSubmit)(event);
+            event.preventDefault();
+            return handleNext();
+          }}
+          className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border bg-card p-4 sm:p-6"
+        >
+          {step === 0 && (
+            <>
+              <SelectField
                 control={control}
-                name="dimensions"
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select size" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PARCEL_SIZES.map((size) => (
-                        <SelectItem key={size} value={size}>
-                          {size}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
+                name="originCity"
+                label="Sending from"
+                options={CITY_LABELS}
               />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>Parcel type</Label>
-              <Controller
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="weight">Weight (kg)</Label>
+                <Input
+                  id="weight"
+                  type="number"
+                  step="any"
+                  min="0.1"
+                  {...register("weight", { valueAsNumber: true })}
+                />
+                {errors.weight && (
+                  <p className="text-xs text-destructive">{errors.weight.message}</p>
+                )}
+              </div>
+              <SelectField
+                control={control}
+                name="size"
+                label="Package size"
+                options={SIZE_LABELS}
+              />
+              <SelectField
                 control={control}
                 name="type"
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PARCEL_TYPES.map((type) => (
-                        <SelectItem key={type} value={type}>
-                          {type}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
+                label="Parcel type"
+                options={PARCEL_TYPE_LABELS}
               />
-            </div>
-          </div>
-        )}
+            </>
+          )}
 
-        {step === 1 && (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="recipientName">Recipient name</Label>
-              <Input id="recipientName" {...register("recipientName")} />
-              {errors.recipientName && (
-                <p className="text-xs text-destructive">{errors.recipientName.message}</p>
-              )}
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="recipientPhone">Recipient phone</Label>
-              <Input id="recipientPhone" type="tel" {...register("recipientPhone")} />
-              {errors.recipientPhone && (
-                <p className="text-xs text-destructive">{errors.recipientPhone.message}</p>
-              )}
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="address">Delivery address</Label>
-              <Input id="address" {...register("address")} />
-              {errors.address && (
-                <p className="text-xs text-destructive">{errors.address.message}</p>
-              )}
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>City</Label>
-              <Controller
+          {step === 1 && (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="recipientName">Recipient name</Label>
+                <Input id="recipientName" {...register("recipientName")} />
+                {errors.recipientName && (
+                  <p className="text-xs text-destructive">{errors.recipientName.message}</p>
+                )}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="recipientPhone">Recipient phone</Label>
+                <Input id="recipientPhone" type="tel" {...register("recipientPhone")} />
+                {errors.recipientPhone && (
+                  <p className="text-xs text-destructive">{errors.recipientPhone.message}</p>
+                )}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="recipientEmail">Recipient email (optional)</Label>
+                <Input id="recipientEmail" type="email" {...register("recipientEmail")} />
+                {errors.recipientEmail && (
+                  <p className="text-xs text-destructive">{errors.recipientEmail.message}</p>
+                )}
+              </div>
+              <SelectField
                 control={control}
                 name="city"
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select city" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {KENYAN_CITIES.map((city) => (
-                        <SelectItem key={city} value={city}>
-                          {city}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
+                label="Sending to"
+                options={CITY_LABELS}
+                onChanged={() => setValue("pickupPointId", "")}
               />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="pickupPoint">Pickup point (optional)</Label>
-              <Input id="pickupPoint" {...register("pickupPoint")} />
-            </div>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between rounded-[var(--radius-element)] bg-muted p-3">
-              <span className="text-sm text-muted-foreground">Estimated cost</span>
-              <span className="font-heading text-lg font-semibold">
-                Ksh {cost.toLocaleString()}
-              </span>
-            </div>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-              <dt className="text-muted-foreground">Recipient</dt>
-              <dd>{watch("recipientName") || "—"}</dd>
-              <dt className="text-muted-foreground">Phone</dt>
-              <dd>{watch("recipientPhone") || "—"}</dd>
-              <dt className="text-muted-foreground">Address</dt>
-              <dd>
-                {watch("address") || "—"}, {watch("city")}
-              </dd>
-              <dt className="text-muted-foreground">Weight</dt>
-              <dd>{weight} kg</dd>
-              <dt className="text-muted-foreground">Size</dt>
-              <dd>{watch("dimensions")}</dd>
-              <dt className="text-muted-foreground">Type</dt>
-              <dd>{watch("type")}</dd>
-            </dl>
-          </div>
-        )}
-
-        <div className="mt-2 flex items-center justify-between">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={handleBack}
-            disabled={step === 0}
-            className="gap-1.5"
-          >
-            <ArrowLeft size={16} aria-hidden="true" />
-            Back
-          </Button>
-          {step < STEPS.length - 1 ? (
-            <Button type="button" onClick={handleNext} className="gap-1.5">
-              Next
-              <ArrowRight size={16} aria-hidden="true" />
-            </Button>
-          ) : (
-            <Button type="submit" disabled={isSubmitting} className="gap-1.5">
-              {isSubmitting && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
-              Confirm & pay
-            </Button>
+              <SelectField
+                control={control}
+                name="pickupPointId"
+                label="How the recipient gets it"
+                options={deliveryOptions}
+              />
+              {pickupPointsError && (
+                <p className="text-xs text-muted-foreground">
+                  Pickup points could not be loaded. You can still deliver to an address.
+                </p>
+              )}
+              {!values.pickupPointId && (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="address">Delivery address</Label>
+                  <Input id="address" {...register("address")} />
+                  {errors.address && (
+                    <p className="text-xs text-destructive">{errors.address.message}</p>
+                  )}
+                </div>
+              )}
+            </>
           )}
-        </div>
-      </form>
+
+          {step === REVIEW_STEP && (
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between rounded-[var(--radius-element)] bg-muted p-3">
+                <span className="text-sm text-muted-foreground">Cost</span>
+                <span className="font-heading text-lg font-semibold">
+                  Ksh {estimateCost(values.weight).toLocaleString()}
+                </span>
+              </div>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                <dt className="text-muted-foreground">Route</dt>
+                <dd>
+                  {CITY_LABELS[values.originCity]} to {CITY_LABELS[values.city]}
+                </dd>
+                <dt className="text-muted-foreground">Recipient</dt>
+                <dd>{values.recipientName}</dd>
+                <dt className="text-muted-foreground">Phone</dt>
+                <dd>{values.recipientPhone}</dd>
+                <dt className="text-muted-foreground">
+                  {pickupPoint ? "Pickup point" : "Address"}
+                </dt>
+                <dd>{pickupPointAddress ?? values.address}</dd>
+                <dt className="text-muted-foreground">Weight</dt>
+                <dd>{values.weight} kg</dd>
+                <dt className="text-muted-foreground">Size</dt>
+                <dd>{SIZE_LABELS[values.size]}</dd>
+                <dt className="text-muted-foreground">Type</dt>
+                <dd>{PARCEL_TYPE_LABELS[values.type]}</dd>
+              </dl>
+            </div>
+          )}
+
+          <div className="mt-2 flex items-center justify-between">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={handleBack}
+              disabled={step === 0 || isSubmitting}
+              className="gap-1.5"
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              Back
+            </Button>
+            {step < REVIEW_STEP ? (
+              <Button key="next" type="submit" className="gap-1.5">
+                Next
+                <ArrowRight size={16} aria-hidden="true" />
+              </Button>
+            ) : (
+              <Button key="book" type="submit" disabled={isSubmitting} className="gap-1.5">
+                {isSubmitting && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
+                Book parcel
+              </Button>
+            )}
+          </div>
+        </form>
+      )}
     </div>
   );
 }

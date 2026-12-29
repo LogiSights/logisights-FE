@@ -7,12 +7,8 @@ import { Package, ArrowUpRight } from "lucide-react";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
-import {
-  DetailSheet,
-  DetailField,
-  DetailFieldGrid,
-  DetailSection,
-} from "@/components/shared/detail-sheet";
+import { DetailSheet } from "@/components/shared/detail-sheet";
+import { LoadState } from "@/components/shared/load-state";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -21,53 +17,78 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { StatusTimeline } from "./status-timeline";
-import { senderStats } from "@/lib/mock/stats";
-import { mockParcels } from "@/lib/mock/parcels";
-import { TRACKING_STEPS, trackingStepIndex } from "@/lib/sender/tracking";
+import { useApi } from "@/lib/api/use-api";
+import { destinationOf, STATUS_LABELS } from "@/lib/labels";
+import { isMoving, trackingProgress } from "@/lib/sender/tracking";
 import type { Parcel, ParcelStatus } from "@/types/models";
+import { ParcelDetails } from "./parcel-details";
+import { StatusTimeline } from "./status-timeline";
 
-const STATUS_FILTERS: { label: string; value: ParcelStatus | "ALL" }[] = [
-  { label: "All statuses", value: "ALL" },
-  { label: "Pending", value: "PENDING" },
-  { label: "In transit", value: "IN_TRANSIT" },
-  { label: "Delivered", value: "DELIVERED" },
-  { label: "Failed", value: "FAILED" },
-];
+const REFRESH_MS = 60_000;
+const STATUS_FILTERS = { ALL: "All statuses", ...STATUS_LABELS };
+
+function toStats(parcels: Parcel[]) {
+  const count = (matches: (parcel: Parcel) => boolean) => parcels.filter(matches).length;
+  return [
+    { label: "All parcels", value: parcels.length, icon: "ClipboardList" },
+    { label: "On the way", value: count(isMoving), icon: "Truck" },
+    { label: "Delivered", value: count((parcel) => parcel.status === "DELIVERED"), icon: "CheckCircle2" },
+    {
+      label: "To pay",
+      value: count((parcel) => !parcel.paid && parcel.status === "PENDING"),
+      icon: "Wallet",
+    },
+  ];
+}
 
 export function SenderDashboard() {
+  const { data: parcels, error, reload } = useApi<Parcel[]>("/parcels", REFRESH_MS);
   const [statusFilter, setStatusFilter] = useState<ParcelStatus | "ALL">("ALL");
-  const [selectedParcel, setSelectedParcel] = useState<Parcel | null>(null);
-  const activeParcel = mockParcels.find((parcel) => parcel.status === "IN_TRANSIT");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const filteredParcels = useMemo(
-    () =>
-      statusFilter === "ALL"
-        ? mockParcels
-        : mockParcels.filter((parcel) => parcel.status === statusFilter),
-    [statusFilter]
+    () => (parcels ?? []).filter((parcel) => statusFilter === "ALL" || parcel.status === statusFilter),
+    [parcels, statusFilter]
   );
+  const activeParcel = parcels?.find(isMoving);
 
   const columns: DataTableColumn<Parcel>[] = [
-    { key: "trackingId", header: "Tracking ID", accessor: (row) => row.trackingId ?? row.id },
-    { key: "destination", header: "Destination", accessor: (row) => row.destination },
+    { key: "trackingId", header: "Tracking ID", accessor: (row) => row.trackingId },
     {
-      key: "dateCreated",
-      header: "Date",
-      sortable: true,
-      sortValue: (row) => row.dateCreated,
-      accessor: (row) => format(new Date(row.dateCreated), "d MMM yyyy"),
+      key: "destination",
+      header: "Destination",
+      accessor: (row) => destinationOf(row),
     },
-    { key: "weight", header: "Weight (kg)", sortable: true, sortValue: (row) => row.weight, accessor: (row) => row.weight },
+    {
+      key: "createdAt",
+      header: "Booked",
+      sortable: true,
+      sortValue: (row) => row.createdAt,
+      accessor: (row) => format(new Date(row.createdAt), "d MMM yyyy"),
+    },
+    {
+      key: "cost",
+      header: "Cost (Ksh)",
+      sortable: true,
+      sortValue: (row) => row.costKes,
+      accessor: (row) => row.costKes.toLocaleString(),
+    },
     { key: "status", header: "Status", accessor: (row) => <StatusBadge status={row.status} /> },
     {
       key: "action",
       header: "",
-      accessor: (row) => (
-        <Button size="sm" variant="outline" onClick={() => setSelectedParcel(row)}>
-          Details
-        </Button>
-      ),
+      accessor: (row) => {
+        const needsPayment = !row.paid && row.status === "PENDING";
+        return (
+          <Button
+            size="sm"
+            variant={needsPayment ? "default" : "outline"}
+            onClick={() => setSelectedId(row.trackingId)}
+          >
+            {needsPayment ? "Pay" : "Details"}
+          </Button>
+        );
+      },
     },
   ];
 
@@ -81,108 +102,88 @@ export function SenderDashboard() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {senderStats.map((stat) => (
-          <StatCard key={stat.label} stat={stat} />
-        ))}
-      </div>
-
-      {activeParcel && (
-        <div className="rounded-[var(--radius-card)] border border-border bg-card p-4 sm:p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-heading text-sm font-semibold">
-              Active parcel &middot; {activeParcel.trackingId ?? activeParcel.id}
-            </h2>
-            <Button size="sm" variant="ghost" onClick={() => setSelectedParcel(activeParcel)}>
-              View details
-            </Button>
+      {!parcels ? (
+        <LoadState error={error} onRetry={reload} />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {toStats(parcels).map((stat) => (
+              <StatCard key={stat.label} stat={stat} />
+            ))}
           </div>
-          <StatusTimeline
-            steps={TRACKING_STEPS}
-            currentIndex={trackingStepIndex(activeParcel.status)}
-            failed={activeParcel.status === "FAILED"}
-          />
-        </div>
+
+          {activeParcel && (
+            <div className="rounded-[var(--radius-card)] border border-border bg-card p-4 sm:p-5">
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="font-heading text-sm font-semibold">
+                  On the way &middot; {activeParcel.trackingId}
+                </h2>
+                <Button size="sm" variant="ghost" onClick={() => setSelectedId(activeParcel.trackingId)}>
+                  View details
+                </Button>
+              </div>
+              <StatusTimeline {...trackingProgress(activeParcel)} />
+            </div>
+          )}
+
+          <div>
+            <h2 className="mb-3 font-heading text-sm font-semibold">Parcel history</h2>
+            <DataTable
+              columns={columns}
+              data={filteredParcels}
+              getRowId={(row) => row.id}
+              searchable
+              searchPlaceholder="Search by tracking ID, recipient or destination"
+              searchAccessor={(row) =>
+                `${row.trackingId} ${row.recipientName} ${destinationOf(row)}`
+              }
+              emptyMessage={
+                parcels.length === 0
+                  ? "You have not booked a parcel yet."
+                  : "No parcels match your filters."
+              }
+              filters={
+                <Select
+                  items={STATUS_FILTERS}
+                  value={statusFilter}
+                  onValueChange={(value) => setStatusFilter(value as ParcelStatus | "ALL")}
+                >
+                  <SelectTrigger className="w-full sm:w-44" aria-label="Filter by status">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(STATUS_FILTERS).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              }
+            />
+          </div>
+        </>
       )}
 
-      <div>
-        <h2 className="mb-3 font-heading text-sm font-semibold">Parcel history</h2>
-        <DataTable
-          columns={columns}
-          data={filteredParcels}
-          getRowId={(row) => row.id}
-          searchable
-          searchPlaceholder="Search by tracking ID or destination"
-          searchAccessor={(row) => `${row.trackingId ?? row.id} ${row.destination}`}
-          emptyMessage="No parcels match your filters."
-          filters={
-            <Select
-              value={statusFilter}
-              onValueChange={(value) => setStatusFilter(value as ParcelStatus | "ALL")}
-            >
-              <SelectTrigger className="w-full sm:w-44">
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                {STATUS_FILTERS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          }
-        />
-      </div>
-
       <DetailSheet
-        open={selectedParcel !== null}
-        onOpenChange={(open) => !open && setSelectedParcel(null)}
-        title={selectedParcel?.trackingId ?? selectedParcel?.id}
+        open={selectedId !== null}
+        onOpenChange={(open) => !open && setSelectedId(null)}
+        title={selectedId}
         description="Parcel details"
       >
-        {selectedParcel && (
+        {selectedId && (
           <>
-            <div className="flex items-center justify-between">
-              <StatusBadge status={selectedParcel.status} />
-              <Button
-                size="sm"
-                variant="ghost"
-                className="gap-1"
-                nativeButton={false}
-                render={
-                  <Link href={`/sender/track/${selectedParcel.trackingId ?? selectedParcel.id}`} />
-                }
-              >
-                Full tracker
-                <ArrowUpRight size={14} aria-hidden="true" />
-              </Button>
-            </div>
-
-            <StatusTimeline
-              steps={TRACKING_STEPS}
-              currentIndex={trackingStepIndex(selectedParcel.status)}
-              failed={selectedParcel.status === "FAILED"}
-            />
-
-            <DetailSection title="Recipient">
-              <DetailFieldGrid>
-                <DetailField label="Name" value={selectedParcel.recipientName} />
-                <DetailField label="Phone" value={selectedParcel.recipientPhone} />
-              </DetailFieldGrid>
-            </DetailSection>
-
-            <DetailSection title="Shipment">
-              <DetailFieldGrid>
-                <DetailField label="Destination" value={selectedParcel.destination} />
-                <DetailField label="City" value={selectedParcel.city} />
-                <DetailField label="Weight" value={`${selectedParcel.weight} kg`} />
-                <DetailField
-                  label="Booked"
-                  value={format(new Date(selectedParcel.dateCreated), "d MMM yyyy")}
-                />
-              </DetailFieldGrid>
-            </DetailSection>
+            <ParcelDetails key={selectedId} trackingId={selectedId} onPaid={reload} />
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1"
+              nativeButton={false}
+              render={<Link href={`/sender/track/${selectedId}`} />}
+            >
+              Open as a page
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </Button>
           </>
         )}
       </DetailSheet>

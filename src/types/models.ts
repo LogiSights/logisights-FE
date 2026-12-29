@@ -12,20 +12,58 @@ export interface User {
   createdAt: string;
 }
 
-export type ParcelStatus = "PENDING" | "IN_TRANSIT" | "DELIVERED" | "FAILED";
+export type City = "NAIROBI" | "MOMBASA" | "KISUMU";
+
+export type ParcelStatus =
+  | "PENDING"
+  | "COLLECTED"
+  | "IN_TRANSIT"
+  | "OUT_FOR_DELIVERY"
+  | "READY_FOR_PICKUP"
+  | "DELIVERED"
+  | "FAILED";
+
+export type ParcelType = "STANDARD" | "EXPRESS" | "FRAGILE";
 
 export interface Parcel {
   id: string;
-  trackingId?: string;
+  trackingId: string;
   senderId: string;
   recipientName: string;
   recipientPhone: string;
-  destination: string;
-  city: string;
-  weight: number;
+  recipientEmail: string | null;
+  destinationAddress: string;
+  originCity: City;
+  city: City;
+  weightKg: number;
+  parcelType: ParcelType;
+  pickupPointId: string | null;
   status: ParcelStatus;
-  dateCreated: string;
-  dateUpdated?: string;
+  costKes: number;
+  paid: boolean;
+  driverId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ParcelHistoryEntry {
+  status: ParcelStatus;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface PickupPoint {
+  id: string;
+  name: string;
+  address: string;
+  city: City;
+}
+
+export interface Payment {
+  id: string;
+  parcelId: string;
+  amountKes: number;
+  status: "PENDING" | "SUCCESS" | "FAILED";
 }
 
 export interface Stat {
