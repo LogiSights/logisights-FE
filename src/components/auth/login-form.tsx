@@ -7,9 +7,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { Field } from "@/components/look/field";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { errorMessage } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-context";
 import { homeForRole } from "@/lib/auth/roles";
@@ -70,56 +69,55 @@ export function LoginForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" autoComplete="email" placeholder="you@example.com" {...register("email")} />
-          {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="password">Password</Label>
-            <Link href="/forgot-password" className="text-xs font-medium text-primary hover:underline">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+        <Field
+          id="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          error={errors.email?.message}
+          {...register("email")}
+        />
+        <Field
+          id="password"
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          error={errors.password?.message}
+          action={
+            <Link
+              href="/forgot-password"
+              className="text-[15px] font-semibold text-secondary underline underline-offset-3"
+            >
               Forgot password?
             </Link>
-          </div>
-          <Input id="password" type="password" autoComplete="current-password" placeholder="••••••••" {...register("password")} />
-          {errors.password && (
-            <p className="text-xs text-destructive">{errors.password.message}</p>
-          )}
-        </div>
-        <Button type="submit" disabled={busy} className="mt-2 h-9">
-          {isSubmitting && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
+          }
+          {...register("password")}
+        />
+        <Button type="submit" size="xl" disabled={busy}>
+          {isSubmitting && <Loader2 className="size-5 animate-spin" aria-hidden="true" />}
           Sign in
         </Button>
       </form>
 
       {SHOW_QUICK_LOGIN && (
-        <>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />
-            Quick dev login
-            <span className="h-px flex-1 bg-border" />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            {QUICK_LOGIN_ROLES.map((role) => (
-              <Button
-                key={role}
-                type="button"
-                variant="outline"
-                disabled={busy}
-                onClick={() => onQuickLogin(role)}
-                className="h-9"
-              >
-                {quickLoginRole === role && (
-                  <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-                )}
-                {role.charAt(0) + role.slice(1).toLowerCase()}
-              </Button>
-            ))}
-          </div>
-        </>
+        <fieldset className="flex flex-wrap gap-2">
+          <legend className="pb-2 text-sm text-muted-foreground">Quick sign in, development only</legend>
+          {QUICK_LOGIN_ROLES.map((role) => (
+            <Button
+              key={role}
+              type="button"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => onQuickLogin(role)}
+              className="h-11 flex-1 rounded-[14px] bg-muted font-bold"
+            >
+              {quickLoginRole === role && <Loader2 className="animate-spin" aria-hidden="true" />}
+              {role.charAt(0) + role.slice(1).toLowerCase()}
+            </Button>
+          ))}
+        </fieldset>
       )}
     </div>
   );

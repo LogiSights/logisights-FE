@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is([data-theme="dark"] *));
+/* The new look has one light theme, so dark styles stop at its edge. */
+@custom-variant dark (&:is([data-theme="dark"] *):not(.look, .look *));
 
 @theme inline {
   --color-background: var(--background);
@@ -141,6 +142,39 @@
   --sidebar-accent-foreground: #E8F0FE;
   --sidebar-border: rgba(247, 249, 255, 0.1);
   --sidebar-ring: #4C8DFF;
+}
+
+/* The new look: yellow line on a satellite map. Screens move to it one by one through <Look>. */
+.look {
+  --font-heading: var(--font-bricolage);
+  --font-body: var(--font-figtree);
+  --background: #EEF2EC;
+  --foreground: #10231C;
+  --surface: #FFFFFF;
+  --card: #FFFFFF;
+  --card-foreground: #10231C;
+  --popover: #FFFFFF;
+  --popover-foreground: #10231C;
+  --primary: #FFC629;
+  --primary-foreground: #10231C;
+  --navy: #07301F;
+  --secondary: #0B4A39;
+  --secondary-foreground: #FFFFFF;
+  --muted: #EEF2EC;
+  --muted-foreground: #52635B;
+  --accent: #FFF3CC;
+  --accent-foreground: #10231C;
+  --destructive: #B3261E;
+  --success: #0B4A39;
+  --border: #DDE5DF;
+  --input: #7F9288;
+  --ring: #0B4A39;
+  --radius-card: 22px;
+  --radius-element: 14px;
+  color-scheme: light;
+  font-family: var(--font-figtree), sans-serif;
+  background: var(--background);
+  color: var(--foreground);
 }
 
 @layer base {

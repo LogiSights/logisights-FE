@@ -1,25 +1,20 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { AuthLink, AuthShell } from "@/components/auth/auth-shell";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 
 export const metadata: Metadata = { title: "Choose a new password | LogiSight", referrer: "no-referrer" };
 
 export default async function Page({ searchParams }: PageProps<"/reset-password">) {
   const { token } = await searchParams;
+  const isComplete = typeof token === "string" && token !== "";
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-center font-heading text-xl font-semibold">Choose a new password</h1>
-      {typeof token === "string" && token ? (
-        <ResetPasswordForm token={token} />
-      ) : (
-        <p className="text-center text-sm text-muted-foreground">
-          This link is incomplete. Open it again from the email we sent you.
-        </p>
-      )}
-      <Link href="/login" className="text-center text-sm font-medium text-primary hover:underline">
-        Go to sign in
-      </Link>
-    </div>
+    <AuthShell
+      title="Choose a new password"
+      intro={isComplete ? undefined : "This link is incomplete. Open it again from the email we sent you."}
+    >
+      {isComplete && <ResetPasswordForm token={token} />}
+      <AuthLink href="/login">Go to sign in</AuthLink>
+    </AuthShell>
   );
 }

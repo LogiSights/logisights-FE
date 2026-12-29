@@ -1,46 +1,27 @@
-"use client";
-
-import { User, Truck, Store } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { Role } from "@/types/models";
 
-const OPTIONS: { value: Role; label: string; icon: typeof User }[] = [
-  { value: "SENDER", label: "Sender / Receiver", icon: User },
-  { value: "DRIVER", label: "Driver", icon: Truck },
-  { value: "PICKUP", label: "Pickup staff", icon: Store },
+const OPTIONS: { value: Role; label: string }[] = [
+  { value: "SENDER", label: "Send parcels" },
+  { value: "DRIVER", label: "Drive" },
+  { value: "PICKUP", label: "Run a pickup point" },
 ];
 
-export function RolePicker({
-  value,
-  onChange,
-}: {
-  value: Role;
-  onChange: (role: Role) => void;
-}) {
+/** Takes the props of a radio input, so a form library can register it directly. */
+export function RolePicker(props: Omit<React.ComponentProps<"input">, "type" | "value">) {
   return (
-    <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Account type">
-      {OPTIONS.map((option) => {
-        const Icon = option.icon;
-        const active = option.value === value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => onChange(option.value)}
-            className={cn(
-              "flex flex-col items-center gap-1.5 rounded-[var(--radius-element)] border px-2 py-3 text-xs font-medium transition-colors",
-              active
-                ? "border-primary bg-accent text-accent-foreground"
-                : "border-border text-muted-foreground hover:bg-muted"
-            )}
+    <fieldset>
+      <legend className="pb-2 font-bold">What will you use LogiSight for?</legend>
+      <div className="flex flex-wrap gap-2">
+        {OPTIONS.map(({ value, label }) => (
+          <label
+            key={value}
+            className="flex min-h-12.5 flex-auto cursor-pointer items-center justify-center rounded-[14px] bg-muted px-4 font-bold transition-colors hover:bg-border has-checked:bg-secondary has-checked:text-secondary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-focus-visible:ring-offset-2"
           >
-            <Icon size={18} aria-hidden="true" />
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
+            <input type="radio" value={value} className="sr-only" {...props} />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }

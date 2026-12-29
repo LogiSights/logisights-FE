@@ -70,3 +70,9 @@ The browser never talks to `logisights-be` directly and never sees the token.
 | Admin  | `/admin`   |
 
 Dashboard routes are gated by role, with the mapping defined in `src/lib/auth/roles.ts`.
+
+## The new look
+
+Screens move to the new colours and fonts one by one. Anything inside `<Look>` (`src/components/look/look.tsx`) uses them, and everything else keeps the old ones until it is restyled. The new look has a light theme only.
+
+`RouteMap` draws the real road between two cities over `public/maps/kenya.webp`, a satellite photo from EOxCloudless 2016 (CC BY 4.0, Copernicus Sentinel data). The roads come from OpenStreetMap. Both licences require a credit, so show `MapCredit` with every map. The photo has about 700 m per pixel, which suits city-to-city routes and not streets.
