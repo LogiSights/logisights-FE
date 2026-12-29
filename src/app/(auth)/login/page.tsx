@@ -14,6 +14,11 @@ export default function LoginPage() {
       <AuthLink question="New to LogiSight?" href="/register">
         Create an account
       </AuthLink>
+      <div className="border-t-2 border-muted pt-5">
+        <AuthLink question="Waiting for a parcel?" href="/track">
+          Track it here
+        </AuthLink>
+      </div>
     </AuthShell>
   );
 }

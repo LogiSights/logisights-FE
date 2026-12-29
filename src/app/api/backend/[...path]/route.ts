@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { cookies } from "next/headers";
-import { callBackend, errorResponse, isFromThisApp, SESSION_COOKIE } from "@/lib/server/backend";
-import { toBackendPath } from "@/lib/server/proxy-path";
+import { callBackend, errorResponse, isFromThisApp, SESSION_COOKIE, visitorAddress } from "@/lib/server/backend";
+import { isPublicPath, toBackendPath } from "@/lib/server/proxy-path";
 
 async function forward(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   if (!isFromThisApp(request)) return errorResponse(403, "Request refused");
@@ -12,7 +12,8 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
   const cookieStore = await cookies();
   const response = await callBackend(path + request.nextUrl.search, {
     method: request.method,
-    token: cookieStore.get(SESSION_COOKIE)?.value,
+    token: isPublicPath(path) ? undefined : cookieStore.get(SESSION_COOKIE)?.value,
+    visitorAddress: visitorAddress(request),
     body: request.method === "GET" ? undefined : await request.text(),
   });
   if (!response) return errorResponse(502, "LogiSight is not reachable right now. Try again shortly.");

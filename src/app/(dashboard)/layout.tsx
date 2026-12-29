@@ -49,12 +49,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex min-h-screen flex-1">
-      <aside className="hidden w-56 shrink-0 border-r border-border bg-card p-4 md:block">
+      <aside className="hidden w-56 shrink-0 border-r border-border bg-card p-4 md:block print:hidden">
         <SidebarNav role={user.role} />
       </aside>
       <div className="flex flex-1 flex-col">
         <Navbar role={user.role} />
-        <main className="flex-1 bg-background p-4 sm:p-6">{children}</main>
+        <main className="flex-1 bg-background p-4 sm:p-6 print:bg-white print:p-0">{children}</main>
       </div>
     </div>
   );
