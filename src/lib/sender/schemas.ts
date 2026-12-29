@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CITIES } from "@/lib/labels";
 import { toKenyanPhone } from "@/lib/phone";
 
 /** Outer measurements sent with the booking, in centimetres. */
@@ -8,7 +9,7 @@ export const PARCEL_SIZES = {
   LARGE: { label: "Large, up to 60 x 50 x 45 cm", dimensions: [60, 50, 45] },
 } as const;
 
-const cities = z.enum(["NAIROBI", "MOMBASA", "KISUMU"]);
+const cities = z.enum(CITIES);
 
 export const bookingSchema = z
   .object({
@@ -32,15 +33,6 @@ export const bookingSchema = z
   });
 
 export type BookingValues = z.infer<typeof bookingSchema>;
-
-export const BASE_COST_KSH = 200;
-export const COST_PER_KG_KSH = 50;
-
-/** A preview of the API's price, which is rounded up to a whole shilling. */
-export function estimateCost(weight: number): number {
-  const cents = Math.round((BASE_COST_KSH + weight * COST_PER_KG_KSH) * 100);
-  return Math.ceil(cents / 100);
-}
 
 /** The body of POST /parcels. A parcel for a pickup point carries that point's address. */
 export function toBookingRequest(values: BookingValues, pickupPointAddress?: string) {

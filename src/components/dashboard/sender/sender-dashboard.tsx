@@ -133,7 +133,7 @@ export function SenderDashboard() {
             ) : (
               <HeroCard>
                 <HeroTitle>Where is your next parcel going?</HeroTitle>
-                <p className="text-[15px] leading-snug">Send it between Nairobi, Mombasa and Kisumu.</p>
+                <p className="text-[15px] leading-snug">Send it to any of nine towns, from Eldoret to Malindi.</p>
                 <Link href="/sender/book" className={buttonVariants({ size: "lg" })}>
                   Book a parcel
                 </Link>

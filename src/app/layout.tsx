@@ -14,7 +14,7 @@ const mono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "LogiSight",
-  description: "Send parcels between Nairobi, Mombasa and Kisumu. Pay with M-Pesa and follow them to the door.",
+  description: "Send parcels between nine towns in Kenya, from Eldoret to Malindi. Pay with M-Pesa and follow them to the door.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

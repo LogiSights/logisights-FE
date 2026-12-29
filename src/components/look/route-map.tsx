@@ -1,5 +1,14 @@
-import { CITY_LABELS } from "@/lib/labels";
-import { CITY_POINTS, MAP_SIZE, WIDE_MAP, mapView, roadBetween, type Padding } from "@/lib/map/kenya";
+import { CITIES, CITY_LABELS } from "@/lib/labels";
+import {
+  ALL_ROADS,
+  CITY_POINTS,
+  MAP_SIZE,
+  WIDE_MAP,
+  mapView,
+  roadBetween,
+  townsBetween,
+  type Padding,
+} from "@/lib/map/kenya";
 import { cn } from "@/lib/utils";
 import type { City } from "@/types/models";
 
@@ -9,9 +18,28 @@ const LABEL_OFFSET: Record<City, { x: number; y: number; anchor: "start" | "midd
   KISUMU: { x: 0, y: -18, anchor: "middle" },
   NAIROBI: { x: 16, y: -8, anchor: "start" },
   MOMBASA: { x: -18, y: 7, anchor: "end" },
+  NAKURU: { x: 0, y: -18, anchor: "middle" },
+  ELDORET: { x: 0, y: -18, anchor: "middle" },
+  THIKA: { x: 16, y: -2, anchor: "start" },
+  NAIVASHA: { x: -16, y: 16, anchor: "end" },
+  MACHAKOS: { x: 16, y: 10, anchor: "start" },
+  MALINDI: { x: -18, y: 0, anchor: "end" },
 };
 
-const isLongest = ({ from, to }: { from: City; to: City }) => from !== to && from !== "NAIROBI" && to !== "NAIROBI";
+/** Closer than this, two labels would sit on top of each other. */
+const LABEL_SPACE = 120;
+/** Map units per pixel. Any less and the photo turns blurry, so nearby towns get more of their surroundings. */
+const CLOSEST_ZOOM = 0.75;
+
+const distance = (a: City, b: City) =>
+  Math.hypot(CITY_POINTS[a].x - CITY_POINTS[b].x, CITY_POINTS[a].y - CITY_POINTS[b].y);
+
+function zoomedOut(view: ReturnType<typeof mapView>, size: { width: number; height: number }) {
+  const extra = CLOSEST_ZOOM / Math.max(view.width / size.width, view.height / size.height);
+  if (extra <= 1) return view;
+  const [width, height] = [view.width * extra, view.height * extra];
+  return { x: view.x - (width - view.width) / 2, y: view.y - (height - view.height) / 2, width, height };
+}
 
 /**
  * A satellite photo with the real road between two cities. It shows the route, never a live position.
@@ -29,7 +57,7 @@ export function RouteMap({
   isWide = false,
   isDrawn = false,
   hasVan = false,
-  frame,
+  hasNetwork = false,
   align = "xMidYMid",
 }: {
   from: City;
@@ -49,16 +77,16 @@ export function RouteMap({
   isDrawn?: boolean;
   /** A dot at the end of the line. Only for showing how it works, never for a real parcel. */
   hasVan?: boolean;
-  /** Keeps the map still on these two cities while the route changes. */
-  frame?: { from: City; to: City };
+  /** Shows every town and road, so the map stays still while the route changes. */
+  hasNetwork?: boolean;
   align?: "xMidYMid" | "xMaxYMid" | "xMidYMin";
 }) {
-  const shown = frame ?? { from, to };
-  const view = mapView(shown.from, shown.to, padding);
-  const network = roadBetween(shown.from, shown.to);
+  const towns = townsBetween(from, to);
+  const view = zoomedOut(mapView(hasNetwork ? CITIES : towns, padding), size);
   const road = roadBetween(from, to);
   const unit = Math.max(view.width / size.width, view.height / size.height);
-  const cities = [...new Set<City>(isLongest(shown) ? [shown.from, "NAIROBI", shown.to] : [shown.from, shown.to])];
+  const passed = towns.filter((town) => town === "NAIROBI" && Math.min(distance(town, from), distance(town, to)) > LABEL_SPACE);
+  const named = [...new Set([from, ...passed, to])];
 
   return (
     <div aria-hidden="true" className={cn("overflow-hidden bg-[#0D4F3E]", className)}>
@@ -73,8 +101,9 @@ export function RouteMap({
           <image href="/maps/kenya.webp" {...MAP_SIZE} preserveAspectRatio="none" />
         )}
         <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-          {network && <path d={network} stroke={DARK} strokeWidth={11 * unit} />}
-          {network && frame && <path d={network} stroke="#FFFFFF" strokeWidth={3 * unit} />}
+          {hasNetwork && <path d={ALL_ROADS} stroke={DARK} strokeWidth={8 * unit} />}
+          {hasNetwork && <path d={ALL_ROADS} stroke="#FFFFFF" strokeWidth={2.5 * unit} />}
+          {road && <path d={road} stroke={DARK} strokeWidth={11 * unit} />}
           {road && (
             <path
               d={road}
@@ -86,7 +115,19 @@ export function RouteMap({
             />
           )}
         </g>
-        {cities.map((city) => {
+        {hasNetwork &&
+          CITIES.map((town) => (
+            <circle
+              key={town}
+              cx={CITY_POINTS[town].x}
+              cy={CITY_POINTS[town].y}
+              r={5 * unit}
+              fill="#FFFFFF"
+              stroke={DARK}
+              strokeWidth={3 * unit}
+            />
+          ))}
+        {named.map((city) => {
           const { x, y } = CITY_POINTS[city];
           const label = LABEL_OFFSET[city];
           const isHere = marker === city;

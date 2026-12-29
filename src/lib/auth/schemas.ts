@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CITIES } from "@/lib/labels";
 import { toKenyanPhone } from "@/lib/phone";
 
 export const MIN_PASSWORD_LENGTH = 8;
@@ -24,7 +25,7 @@ export const registerSchema = z
     password: newPassword,
     confirmPassword: z.string().min(1, "Confirm your password"),
     role: z.enum(["SENDER", "DRIVER", "PICKUP"]),
-    baseCity: z.enum(["NAIROBI", "MOMBASA", "KISUMU"]).nullish(),
+    baseCity: z.enum(CITIES).nullish(),
   })
   .refine((data) => data.role !== "DRIVER" || data.baseCity, {
     message: "Choose the city you will collect parcels in",
