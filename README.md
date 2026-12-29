@@ -37,6 +37,7 @@ src/
   components/
     ui/           design system primitives
     shared/       navbar, sidebar, data table, stat card, etc.
+    look/         the new look: colours, fonts, satellite route map, form field
     landing/      landing page sections
     dashboard/    role-specific dashboard widgets
   lib/

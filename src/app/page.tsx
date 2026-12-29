@@ -6,7 +6,6 @@ import { LandingNav } from "@/components/landing/landing-nav";
 import { PlatformShowcase } from "@/components/landing/platform-showcase";
 import { RoleCtas } from "@/components/landing/role-ctas";
 import { RouteTicker } from "@/components/landing/route-ticker";
-import { TrustStats } from "@/components/landing/trust-stats";
 
 export default function Home() {
   return (
@@ -15,7 +14,6 @@ export default function Home() {
       <main className="flex flex-1 flex-col">
         <Hero />
         <RouteTicker />
-        <TrustStats />
         <HowItWorks />
         <ChapterBand />
         <PlatformShowcase />

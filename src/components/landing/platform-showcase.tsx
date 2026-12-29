@@ -2,7 +2,6 @@
 
 import { motion, useMotionValue, useSpring } from "framer-motion";
 import { BarChart3, Bell, MapPinned, ShieldCheck } from "lucide-react";
-import { CountUp } from "@/components/landing/count-up";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
 const FEATURES = [
@@ -121,12 +120,6 @@ export function PlatformShowcase() {
             >
               <AdminMockup />
             </motion.div>
-            <div className="absolute -bottom-6 -left-6 hidden rounded-[var(--radius-element)] border border-border bg-card px-4 py-3 shadow-lg sm:block">
-              <p className="text-[11px] font-medium text-muted-foreground">Success rate</p>
-              <p className="font-heading text-lg font-semibold text-success">
-                <CountUp value={96.4} suffix="%" decimals={1} />
-              </p>
-            </div>
           </motion.div>
         </div>
       </div>
@@ -146,15 +139,13 @@ function AdminMockup() {
       </div>
       <div className="mt-5 grid grid-cols-3 gap-3">
         {[
-          { label: "Total parcels", value: "1,284", className: "text-[#8FB8FF]" },
-          { label: "Active drivers", value: "32", className: "text-success" },
-          { label: "Revenue", value: "942K", className: "text-warning" },
+          { label: "Total parcels" },
+          { label: "Active drivers" },
+          { label: "Revenue" },
         ].map((stat) => (
           <div key={stat.label} className="rounded-lg border border-white/10 bg-white/[0.04] p-3">
             <p className="text-[10px] text-white/50">{stat.label}</p>
-            <p className={`mt-1 font-heading text-sm font-semibold ${stat.className}`}>
-              {stat.value}
-            </p>
+            <div className="mt-2 h-2.5 w-10 rounded-full bg-white/20" />
           </div>
         ))}
       </div>

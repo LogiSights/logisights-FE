@@ -5,9 +5,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { Field } from "@/components/look/field";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { api, errorMessage } from "@/lib/api/client";
 import { forgotPasswordSchema, type ForgotPasswordValues } from "@/lib/auth/schemas";
 
@@ -33,22 +32,25 @@ export function ForgotPasswordForm() {
 
   if (sentTo) {
     return (
-      <p role="status" className="text-center text-sm text-muted-foreground">
-        If <span className="font-medium text-foreground">{sentTo}</span> has an account, a reset link is
-        on its way. It works for one hour.
+      <p role="status" className="rounded-[16px] bg-accent px-4 py-3.5 leading-relaxed">
+        If <strong>{sentTo}</strong> has an account, a reset link is on its way. It works for one hour.
       </p>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="email">Email</Label>
-        <Input id="email" type="email" autoComplete="email" {...register("email")} />
-        {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
-      </div>
-      <Button type="submit" disabled={isSubmitting} className="h-9">
-        {isSubmitting && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+      <Field
+        id="email"
+        label="Email"
+        type="email"
+        autoComplete="email"
+        placeholder="you@example.com"
+        error={errors.email?.message}
+        {...register("email")}
+      />
+      <Button type="submit" size="xl" disabled={isSubmitting}>
+        {isSubmitting && <Loader2 className="size-5 animate-spin" aria-hidden="true" />}
         Send reset link
       </Button>
     </form>

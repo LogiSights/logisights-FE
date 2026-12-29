@@ -1,18 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useForm, Controller } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { Field } from "@/components/look/field";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { RolePicker } from "./role-picker";
 import { errorMessage } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-context";
 import { homeForRole } from "@/lib/auth/roles";
-import { registerSchema, type RegisterValues } from "@/lib/auth/schemas";
+import { MIN_PASSWORD_LENGTH, registerSchema, type RegisterValues } from "@/lib/auth/schemas";
 
 export function RegisterForm() {
   const router = useRouter();
@@ -21,7 +20,6 @@ export function RegisterForm() {
   const {
     register,
     handleSubmit,
-    control,
     formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -46,60 +44,55 @@ export function RegisterForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
-        <Label>Account type</Label>
-        <Controller
-          control={control}
-          name="role"
-          render={({ field }) => <RolePicker value={field.value} onChange={field.onChange} />}
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+      <RolePicker {...register("role")} />
+      <Field
+        id="fullName"
+        label="Full name"
+        autoComplete="name"
+        placeholder="Amina Wanjiru"
+        error={errors.fullName?.message}
+        {...register("fullName")}
+      />
+      <Field
+        id="email"
+        label="Email"
+        type="email"
+        autoComplete="email"
+        placeholder="you@example.com"
+        error={errors.email?.message}
+        {...register("email")}
+      />
+      <Field
+        id="phone"
+        label="Phone number"
+        type="tel"
+        autoComplete="tel"
+        placeholder="0712 345 678"
+        error={errors.phone?.message}
+        {...register("phone")}
+      />
+      <div className="grid gap-5 sm:grid-cols-2 sm:gap-3.5">
+        <Field
+          id="password"
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          hint={`At least ${MIN_PASSWORD_LENGTH} characters`}
+          error={errors.password?.message}
+          {...register("password")}
+        />
+        <Field
+          id="confirmPassword"
+          label="Confirm password"
+          type="password"
+          autoComplete="new-password"
+          error={errors.confirmPassword?.message}
+          {...register("confirmPassword")}
         />
       </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="fullName">Full name</Label>
-        <Input id="fullName" placeholder="Amina Wanjiru" {...register("fullName")} />
-        {errors.fullName && (
-          <p className="text-xs text-destructive">{errors.fullName.message}</p>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="email">Email</Label>
-        <Input id="email" type="email" placeholder="you@example.com" {...register("email")} />
-        {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="phone">Phone number</Label>
-        <Input id="phone" type="tel" placeholder="+254 7XX XXX XXX" {...register("phone")} />
-        {errors.phone && <p className="text-xs text-destructive">{errors.phone.message}</p>}
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="password">Password</Label>
-          <Input id="password" type="password" placeholder="••••••••" {...register("password")} />
-          {errors.password && (
-            <p className="text-xs text-destructive">{errors.password.message}</p>
-          )}
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="confirmPassword">Confirm password</Label>
-          <Input
-            id="confirmPassword"
-            type="password"
-            placeholder="••••••••"
-            {...register("confirmPassword")}
-          />
-          {errors.confirmPassword && (
-            <p className="text-xs text-destructive">{errors.confirmPassword.message}</p>
-          )}
-        </div>
-      </div>
-
-      <Button type="submit" disabled={isSubmitting} className="mt-2 h-9">
-        {isSubmitting && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
+      <Button type="submit" size="xl" disabled={isSubmitting}>
+        {isSubmitting && <Loader2 className="size-5 animate-spin" aria-hidden="true" />}
         Create account
       </Button>
     </form>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api, errorMessage } from "@/lib/api/client";
 
@@ -24,8 +24,7 @@ export function VerifyEmail({ token }: { token: string }) {
 
   if (state === "done") {
     return (
-      <p role="status" className="flex items-center justify-center gap-2 text-sm">
-        <CheckCircle2 size={18} className="text-success" aria-hidden="true" />
+      <p role="status" className="rounded-[16px] bg-accent px-4 py-3.5 font-bold">
         Your email address is confirmed.
       </p>
     );
@@ -33,12 +32,12 @@ export function VerifyEmail({ token }: { token: string }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <Button onClick={handleConfirm} disabled={state === "busy"} className="h-9">
-        {state === "busy" && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
+      <Button size="xl" onClick={handleConfirm} disabled={state === "busy"}>
+        {state === "busy" && <Loader2 className="size-5 animate-spin" aria-hidden="true" />}
         Confirm my email
       </Button>
       {error && (
-        <p role="alert" className="text-center text-sm text-destructive">
+        <p role="alert" className="text-destructive">
           {error}
         </p>
       )}
