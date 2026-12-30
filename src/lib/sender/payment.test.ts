@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { payForParcel, PAYMENT_WAIT_MS } from "./payment";
+import { collectPayment, payForParcel, PAYMENT_WAIT_MS } from "./payment";
 
 const fetchMock = vi.fn<typeof fetch>();
 const payment = (status: string) => Response.json({ id: "pay1", status });
@@ -43,6 +43,16 @@ describe("payForParcel", () => {
     await vi.advanceTimersByTimeAsync(10_000);
     await expect(result).resolves.toBe("PENDING");
     expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("asks a recipient to pay on delivery", async () => {
+    fetchMock.mockImplementation(async () => payment("SUCCESS"));
+    const result = collectPayment("LGS-1", "254712345678");
+    await vi.advanceTimersByTimeAsync(2_000);
+    await expect(result).resolves.toBe("SUCCESS");
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/backend/payments/mpesa/collect");
+    expect(init?.body).toBe(JSON.stringify({ trackingId: "LGS-1", phone: "254712345678" }));
   });
 
   it("passes on a refusal", async () => {

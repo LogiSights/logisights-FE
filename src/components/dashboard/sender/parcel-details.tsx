@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { useApi } from "@/lib/api/use-api";
 import { describeEstimate } from "@/lib/estimate";
 import { CITY_LABELS, PARCEL_TYPE_LABELS, STATUS_LABELS } from "@/lib/labels";
+import { ksh, paymentLabel } from "@/lib/money";
 import { trackingProgress } from "@/lib/sender/tracking";
 import type { Parcel, ParcelHistoryEntry } from "@/types/models";
 import { HandoverDetails } from "./handover-details";
@@ -38,14 +39,14 @@ export function ParcelDetails({ trackingId, onPaid }: { trackingId: string; onPa
     <>
       <div className="flex items-center justify-between gap-2">
         <StatusBadge status={parcel.status} />
-        <span className="text-sm text-muted-foreground">{parcel.paid ? "Paid" : "Not paid"}</span>
+        <span className="text-sm text-muted-foreground">{paymentLabel(parcel)}</span>
       </div>
 
       <StatusTimeline {...trackingProgress(parcel, history)} />
 
       {estimate && <p className="text-sm">Estimated arrival {estimate}.</p>}
 
-      {!parcel.paid && parcel.status === "PENDING" && (
+      {!parcel.ready && parcel.status === "PENDING" && (
         <PaymentPanel parcel={parcel} onPaid={handlePaid} />
       )}
 
@@ -68,7 +69,13 @@ export function ParcelDetails({ trackingId, onPaid }: { trackingId: string; onPa
           />
           <DetailField label="Weight" value={`${parcel.weightKg} kg`} />
           <DetailField label="Type" value={PARCEL_TYPE_LABELS[parcel.parcelType]} />
-          <DetailField label="Cost" value={`Ksh ${parcel.costKes.toLocaleString()}`} />
+          <DetailField
+            label={parcel.feePayer === "RECIPIENT" ? "Cost, paid by recipient" : "Cost"}
+            value={ksh(parcel.costKes)}
+          />
+          {parcel.goodsAmountKes > 0 && (
+            <DetailField label="Price of the goods" value={ksh(parcel.goodsAmountKes)} />
+          )}
         </DetailFieldGrid>
       </DetailSection>
 

@@ -12,10 +12,21 @@ const valid: BookingValues = {
   city: "MOMBASA",
   pickupPointId: "",
   address: "Moi Avenue",
+  feePayer: "SENDER",
+  goodsAmount: "",
 };
 const accepts = (change: object) => bookingSchema.safeParse({ ...valid, ...change }).success;
 
 describe("bookingSchema", () => {
+  it("takes whole shillings for the goods, up to the limit", () => {
+    expect(accepts({ goodsAmount: "1500" })).toBe(true);
+    expect(accepts({ goodsAmount: "0" })).toBe(false);
+    expect(accepts({ goodsAmount: "10.5" })).toBe(false);
+    expect(accepts({ goodsAmount: "100001" })).toBe(false);
+    expect(toBookingRequest(valid)).toMatchObject({ feePayer: "SENDER", goodsAmountKes: null });
+    expect(toBookingRequest({ ...valid, goodsAmount: "1500" }).goodsAmountKes).toBe(1500);
+  });
+
   it("accepts a valid booking, with or without an email", () => {
     expect(accepts({})).toBe(true);
     expect(accepts({ recipientEmail: "bob@example.com" })).toBe(true);
@@ -51,6 +62,8 @@ describe("toBookingRequest", () => {
       heightCm: 30,
       parcelType: "STANDARD",
       pickupPointId: null,
+      feePayer: "SENDER",
+      goodsAmountKes: null,
     });
   });
 

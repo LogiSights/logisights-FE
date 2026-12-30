@@ -17,8 +17,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ChoicePicker } from "@/components/auth/choice-picker";
 import { api, errorMessage } from "@/lib/api/client";
 import { useApi } from "@/lib/api/use-api";
+import { ksh } from "@/lib/money";
 import { CITY_LABELS, PARCEL_TYPE_LABELS } from "@/lib/labels";
 import { parcelPrice } from "@/lib/sender/prices";
 import { readBookingStart } from "@/lib/sender/booking-start";
@@ -117,6 +119,8 @@ export function BookingWizard() {
       city: "NAIROBI",
       pickupPointId: "",
       address: "",
+      feePayer: "SENDER",
+      goodsAmount: "",
       ...readBookingStart(searchParams),
     },
   });
@@ -126,6 +130,8 @@ export function BookingWizard() {
     `/pickup-points?city=${values.city}`
   );
   const { data: prices } = useApi<PriceList>("/public/prices");
+  const costKes = prices && parcelPrice(prices, values.originCity, values.city, values.weight);
+  const goodsKes = Number(values.goodsAmount) || 0;
   const pickupPoint = pickupPoints?.find((point) => point.id === values.pickupPointId);
   const pickupPointAddress = pickupPoint && `${pickupPoint.name}, ${pickupPoint.address}`;
   const deliveryOptions = {
@@ -151,6 +157,11 @@ export function BookingWizard() {
         "POST",
         toBookingRequest(submitted, pickupPointAddress)
       );
+      if (parcel.ready) {
+        toast.success(`${parcel.trackingId} is booked. We are finding a driver to collect it.`);
+        router.push(`/sender/track/${parcel.trackingId}`);
+        return;
+      }
       setBooked(parcel);
       setStep(PAY_STEP);
     } catch (error) {
@@ -311,9 +322,7 @@ export function BookingWizard() {
               <div className="flex items-center justify-between rounded-[var(--radius-element)] bg-muted p-3">
                 <span className="text-sm text-muted-foreground">Cost</span>
                 <span className="font-heading text-base font-semibold">
-                  {prices
-                    ? `Ksh ${parcelPrice(prices, values.originCity, values.city, values.weight).toLocaleString()}`
-                    : "Shown before you pay"}
+                  {costKes ? ksh(costKes) : "Shown before you pay"}
                 </span>
               </div>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
@@ -336,6 +345,25 @@ export function BookingWizard() {
                 <dt className="text-muted-foreground">Type</dt>
                 <dd>{PARCEL_TYPE_LABELS[values.type]}</dd>
               </dl>
+              <ChoicePicker
+                legend="Who pays for the delivery?"
+                options={{ SENDER: "I pay now", RECIPIENT: "They pay on delivery" }}
+                {...register("feePayer")}
+              />
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="goodsAmount">Price of the goods, if we should collect it (Ksh, optional)</Label>
+                <Input id="goodsAmount" inputMode="numeric" placeholder="0" {...register("goodsAmount")} />
+                {errors.goodsAmount && (
+                  <p className="text-sm text-destructive">{errors.goodsAmount.message}</p>
+                )}
+              </div>
+              {costKes && (values.feePayer === "RECIPIENT" || goodsKes > 0) && !errors.goodsAmount && (
+                <p role="status" className="rounded-[var(--radius-element)] bg-accent p-3 text-sm text-accent-foreground">
+                  {values.recipientName} pays {ksh(goodsKes + (values.feePayer === "RECIPIENT" ? costKes : 0))} on
+                  delivery, in cash or by M-Pesa.
+                  {goodsKes > 0 && ` We then owe you ${ksh(goodsKes)}.`}
+                </p>
+              )}
             </div>
           )}
 

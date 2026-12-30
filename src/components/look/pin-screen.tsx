@@ -8,8 +8,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PIN_LENGTH, pinFailure, type PinFailure } from "@/lib/delivery-pin";
 import { cn } from "@/lib/utils";
-import { LOOK_CLASS } from "./look";
 import { PinStops } from "./pin-stops";
+import { firstNameOf, STAFF_SCREEN, STAFF_SCREEN_BACKDROP, StaffHeader } from "./staff-screen";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Clear", "0", "Delete"];
 
@@ -24,6 +24,8 @@ export interface PinScreenProps {
   /** Rejects with the API's error when the PIN is refused. */
   onSubmit: (pin: string) => Promise<unknown>;
   onClose: () => void;
+  /** Added while the PIN is locked, for example to give money back. */
+  lockedNote?: string;
   /** Where to go when the parcel cannot be handed over. Left out where that is not possible. */
   onProblem?: () => void;
 }
@@ -37,6 +39,7 @@ export function PinScreen({
   doneTitle,
   onSubmit,
   onClose,
+  lockedNote,
   onProblem,
 }: PinScreenProps) {
   const popupRef = useRef<HTMLDivElement>(null);
@@ -49,7 +52,7 @@ export function PinScreen({
     toast.dismiss();
   }, []);
 
-  const firstName = recipientName.trim().split(/\s+/)[0];
+  const firstName = firstNameOf(recipientName);
   const missing = PIN_LENGTH - digits.length;
   const isWrong = failure?.kind === "wrong";
   const isLocked = failure?.kind === "locked";
@@ -98,15 +101,12 @@ export function PinScreen({
   return (
     <Dialog.Root open onOpenChange={(open) => !open && status !== "busy" && onClose()}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-[#07301F]/80" />
+        <Dialog.Backdrop className={STAFF_SCREEN_BACKDROP} />
         <Dialog.Popup
           ref={popupRef}
           // Not on the first button, or Enter would go back instead of sending the PIN.
           initialFocus={popupRef}
-          className={cn(
-            LOOK_CLASS,
-            "fixed inset-y-0 left-1/2 z-50 flex w-full max-w-md -translate-x-1/2 flex-col overflow-y-auto bg-card text-base outline-none"
-          )}
+          className={STAFF_SCREEN}
           onKeyDown={(event) => {
             if (event.ctrlKey || event.metaKey || event.altKey) return;
             // Enter on a focused button presses that button instead.
@@ -130,40 +130,21 @@ export function PinScreen({
             </div>
           ) : (
             <>
-              <header
-                className={cn(
-                  "flex min-h-[320px] flex-col border-b-8 border-primary bg-[#0D4F3E] px-5 pt-4 pb-7 text-white",
-                  isWrong && "border-[#FF8A70]"
-                )}
+              <StaffHeader
+                recipientName={recipientName}
+                recipientPhone={recipientPhone}
+                title={title}
+                message={message}
+                onBack={onClose}
+                className={isWrong ? "border-[#FF8A70]" : undefined}
               >
-                <div className="flex items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    className="min-h-11 rounded-md font-bold outline-offset-4 focus-visible:outline-3 focus-visible:outline-white"
-                    onClick={onClose}
-                  >
-                    Back
-                  </button>
-                  <a
-                    href={`tel:+${recipientPhone.replace(/\D/g, "")}`}
-                    className="flex min-h-11 items-center rounded-[14px] bg-white px-4.5 font-extrabold text-secondary outline-offset-3 focus-visible:outline-3 focus-visible:outline-white"
-                  >
-                    Call {firstName}
-                  </a>
-                </div>
-                <Dialog.Title className="mt-5 font-heading text-[38px] leading-[1.02] font-extrabold tracking-tight text-balance">
-                  {title}
-                </Dialog.Title>
-                <Dialog.Description role="status" className="mt-3 mb-6 text-[15px] leading-snug text-pretty">
-                  {message}
-                </Dialog.Description>
                 <div className="mt-auto">
                   <p role="status" className="sr-only">
                     {digits.length} of {PIN_LENGTH} digits entered
                   </p>
                   <PinStops digits={digits} tone={isLocked ? "locked" : isWrong ? "wrong" : "typing"} />
                 </div>
-              </header>
+              </StaffHeader>
 
               <div className="flex flex-1 flex-col gap-3.5 px-5 pt-4.5 pb-3.5">
                 {isLocked ? (
@@ -173,7 +154,7 @@ export function PinScreen({
                     </h3>
                     <p className="text-[15px] leading-relaxed text-muted-foreground">
                       Ask {firstName} to check the PIN in their messages, or to get it from the person who sent
-                      the parcel.
+                      the parcel.{lockedNote && ` ${lockedNote}`}
                     </p>
                     <Button size="xl" className="mt-auto" onClick={onClose}>
                       Back to your parcels

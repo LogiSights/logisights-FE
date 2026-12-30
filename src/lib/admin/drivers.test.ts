@@ -9,6 +9,7 @@ const driver = (id: string, baseCity: City | null, available: boolean, openParce
   baseCity,
   available,
   openParcels,
+  cashHeldKes: 0,
 });
 
 describe("rankDrivers", () => {

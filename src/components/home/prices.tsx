@@ -27,8 +27,8 @@ export function Prices() {
           </h2>
           <p className="max-w-[48ch] leading-relaxed text-pretty text-muted-foreground">
             Weight sets the price. Between towns the distance counts too.
-            {prices && ` It starts at Ksh ${prices.baseKes}, plus Ksh ${prices.perKgKes} for each kilogram.`} You pay
-            with M&#8209;Pesa, and that is the whole price.
+            {prices && ` It starts at Ksh ${prices.baseKes}, plus Ksh ${prices.perKgKes} for each kilogram.`} Pay
+            with M&#8209;Pesa when you book, or let the person receiving it pay on delivery.
           </p>
           <div className="flex flex-col gap-2">
             <h3 className="font-bold">Sizes we take</h3>

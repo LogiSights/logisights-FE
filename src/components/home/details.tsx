@@ -17,7 +17,7 @@ const WAYS = [
 const QUESTIONS = [
   {
     question: "When do you collect my parcel?",
-    answer: "Once it is paid. We look for a driver who is online in your town, and you get a message when they have it.",
+    answer: "Once it is paid, or as soon as you book when the recipient pays. You get a message when a driver has it.",
   },
   {
     question: "Does the person waiting need an account?",
@@ -28,8 +28,8 @@ const QUESTIONS = [
     answer: "You can always see it in your account and send it to them again. Five wrong tries lock it for 15 minutes.",
   },
   {
-    question: "What if my payment does not go through?",
-    answer: "Your booking stays, and you can pay again from your account. Nothing is collected until it is paid.",
+    question: "Can the recipient pay?",
+    answer: "Yes, for the delivery, the goods or both, in cash or by M-Pesa. We send you what we collect for the goods.",
   },
 ];
 

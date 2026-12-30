@@ -13,6 +13,9 @@ import type { Parcel } from "@/types/models";
 export function HandoverDetails({ parcel }: { parcel: Parcel }) {
   const { data } = useApi<{ pin: string }>(`/parcels/${encodeURIComponent(parcel.trackingId)}/pin`);
 
+  // A recipient who pays hears from us only when we really have a parcel for them.
+  const wasTold = parcel.feePayer === "RECIPIENT" ? parcel.status !== "PENDING" : parcel.paid;
+
   async function handleCopy() {
     const link = window.location.origin + trackingPath(parcel.trackingId);
     try {
@@ -33,9 +36,11 @@ export function HandoverDetails({ parcel }: { parcel: Parcel }) {
       <p className="text-sm text-muted-foreground">
         {!parcel.recipientEmail
           ? "Send this to the recipient. They need it to receive the parcel, and we have no email address for them."
-          : parcel.paid
+          : wasTold
             ? "We emailed this to the recipient. They give it to us when they receive the parcel."
-            : "We email this to the recipient once the parcel is paid."}
+            : parcel.feePayer === "RECIPIENT"
+              ? "We email this to the recipient once we have collected the parcel."
+              : "We email this to the recipient once the parcel is paid."}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" onClick={handleCopy}>

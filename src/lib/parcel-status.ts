@@ -25,8 +25,8 @@ export function nextStatuses(parcel: Task): ParcelStatus[] {
 }
 
 /** Whether an admin can choose who collects the parcel, or who takes it over. */
-export function canAssignDriver(parcel: Task & Pick<Parcel, "paid">): boolean {
-  return parcel.status === "PENDING" ? parcel.paid : parcel.status === "ARRIVED" && needsTakeover(parcel);
+export function canAssignDriver(parcel: Task & Pick<Parcel, "ready">): boolean {
+  return parcel.status === "PENDING" ? parcel.ready : parcel.status === "ARRIVED" && needsTakeover(parcel);
 }
 
 /** Who was chosen for the step the parcel waits for. Null when nobody was. */

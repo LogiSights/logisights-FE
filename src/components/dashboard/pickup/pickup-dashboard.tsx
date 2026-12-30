@@ -4,8 +4,9 @@ import { useState } from "react";
 import { format } from "date-fns";
 import { ArrowDownToLine, ArrowUpFromLine, ScanLine } from "lucide-react";
 import { HeroCard, HeroTitle, MapHero } from "@/components/look/map-hero";
-import { PinScreen } from "@/components/look/pin-screen";
+import { HandoverScreens } from "@/components/look/handover-screens";
 import { ScanDialog } from "@/components/look/scan-dialog";
+import { CashToHandIn } from "@/components/shared/cash-to-hand-in";
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 import { LoadState } from "@/components/shared/load-state";
 import { Stats } from "@/components/shared/stats";
@@ -15,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { useAction } from "@/hooks/use-action";
 import { api } from "@/lib/api/client";
 import { useApi } from "@/lib/api/use-api";
+import { ksh } from "@/lib/money";
 import { WHOLE_NETWORK } from "@/lib/sender/tracking";
 import { cn } from "@/lib/utils";
 import type { PickupActivity, PickupInventoryItem, PickupPoint, PickupSummary } from "@/types/models";
@@ -49,9 +51,9 @@ export function PickupDashboard() {
     return saved;
   }
 
-  async function handOver(trackingId: string, pin: string) {
+  async function handOver(trackingId: string, pin: string, cashReceived: boolean) {
     try {
-      await api("/pickup/activity", "POST", { trackingId, action: "CHECK_OUT", pin });
+      await api("/pickup/activity", "POST", { trackingId, action: "CHECK_OUT", pin, cashReceived });
     } finally {
       reloadAll();
     }
@@ -91,6 +93,11 @@ export function PickupDashboard() {
           {row.daysWaiting} {row.daysWaiting === 1 ? "day" : "days"}
         </span>
       ),
+    },
+    {
+      key: "toCollect",
+      header: "To collect",
+      accessor: (row) => (row.toCollectKes > 0 ? ksh(row.toCollectKes) : "-"),
     },
     {
       key: "action",
@@ -173,6 +180,8 @@ export function PickupDashboard() {
               ]}
             />
 
+            <CashToHandIn amountKes={summary.data.cashHeldKes} />
+
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
               <div className="lg:col-span-2">
                 <DataTable
@@ -230,13 +239,15 @@ export function PickupDashboard() {
       <ScanDialog open={isScanning} onOpenChange={setIsScanning} onFound={handleFound} />
 
       {handingOver && (
-        <PinScreen
+        <HandoverScreens
+          toCollectKes={handingOver.toCollectKes}
+          onPaid={reloadAll}
           trackingId={handingOver.trackingId}
           recipientName={handingOver.recipientName}
           recipientPhone={handingOver.recipientPhone}
           action="Hand over"
           doneTitle="Handed over"
-          onSubmit={(pin) => handOver(handingOver.trackingId, pin)}
+          onSubmit={(pin, cashReceived) => handOver(handingOver.trackingId, pin, cashReceived)}
           onClose={() => setHandingOver(null)}
         />
       )}
