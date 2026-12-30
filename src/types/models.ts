@@ -60,7 +60,15 @@ export interface Parcel {
   pickupPointId: string | null;
   status: ParcelStatus;
   costKes: number;
+  /** Whether the delivery fee was paid. */
   paid: boolean;
+  /** Whether a driver may collect it: once the sender paid, or at once when the recipient pays. */
+  ready: boolean;
+  feePayer: "SENDER" | "RECIPIENT";
+  /** What the recipient pays for the goods, which we pass on to the sender. */
+  goodsAmountKes: number;
+  /** What the recipient still has to pay on delivery. */
+  toCollectKes: number;
   driverId: string | null;
   /** Who should take it over in the destination city, until they confirm they have it. */
   nextDriverId: string | null;
@@ -115,6 +123,7 @@ export interface DriverSummary {
   totalEarningsKes: number;
   completedDeliveries: number;
   deliveredToday: number;
+  cashHeldKes: number;
 }
 
 export interface PickupInventoryItem {
@@ -125,12 +134,14 @@ export interface PickupInventoryItem {
   recipientPhone: string;
   dateArrived: string;
   daysWaiting: number;
+  toCollectKes: number;
 }
 
 export interface PickupSummary {
   awaitingPickup: number;
   checkedInToday: number;
   checkedOutToday: number;
+  cashHeldKes: number;
 }
 
 export interface PickupActivity {
@@ -176,6 +187,36 @@ export interface AdminDriver {
   baseCity: City | null;
   available: boolean;
   openParcels: number;
+  cashHeldKes: number;
+}
+
+/** What we owe a sender for goods. The waiting part is still with the driver or agent who collected it. */
+export interface Owed {
+  readyKes: number;
+  waitingKes: number;
+  paidOutKes: number;
+}
+
+export interface CashHolder {
+  userId: string;
+  name: string;
+  phone: string | null;
+  role: Role;
+  heldKes: number;
+  parcels: number;
+}
+
+export interface CashPayout {
+  senderId: string;
+  name: string;
+  phone: string | null;
+  readyKes: number;
+  waitingKes: number;
+}
+
+export interface CashOverview {
+  holders: CashHolder[];
+  payouts: CashPayout[];
 }
 
 export interface AdminPickupPoint extends PickupPoint {

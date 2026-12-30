@@ -9,6 +9,9 @@ export const PARCEL_SIZES = {
   LARGE: { label: "Large, up to 60 x 50 x 45 cm", dimensions: [60, 50, 45] },
 } as const;
 
+/** The API collects no more than this for the goods in one parcel. */
+const MAX_GOODS_KES = 100_000;
+
 const cities = z.enum(CITIES);
 
 export const bookingSchema = z
@@ -26,6 +29,15 @@ export const bookingSchema = z
     /** Empty for delivery to an address. */
     pickupPointId: z.string(),
     address: z.string().trim(),
+    feePayer: z.enum(["SENDER", "RECIPIENT"]),
+    /** Empty when the recipient owes nothing for the goods. */
+    goodsAmount: z
+      .string()
+      .trim()
+      .refine(
+        (value) => value === "" || (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= MAX_GOODS_KES),
+        `Enter whole shillings, up to ${MAX_GOODS_KES.toLocaleString("en-KE")}`
+      ),
   })
   .refine((data) => data.pickupPointId !== "" || data.address !== "", {
     message: "Address is required",
@@ -50,5 +62,7 @@ export function toBookingRequest(values: BookingValues, pickupPointAddress?: str
     heightCm,
     parcelType: values.type,
     pickupPointId: values.pickupPointId || null,
+    feePayer: values.feePayer,
+    goodsAmountKes: values.goodsAmount ? Number(values.goodsAmount) : null,
   };
 }

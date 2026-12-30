@@ -4,9 +4,10 @@ import { useState } from "react";
 import { MapPin, Package, Phone, ScanLine, Store } from "lucide-react";
 import { toast } from "sonner";
 import { HeroCard, HeroTitle, MapHero } from "@/components/look/map-hero";
-import { PinScreen } from "@/components/look/pin-screen";
+import { HandoverScreens } from "@/components/look/handover-screens";
 import { ScanDialog } from "@/components/look/scan-dialog";
 import { DetailField, DetailFieldGrid, DetailSection, DetailSheet } from "@/components/shared/detail-sheet";
+import { CashToHandIn } from "@/components/shared/cash-to-hand-in";
 import { LoadState } from "@/components/shared/load-state";
 import { Stats } from "@/components/shared/stats";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -19,6 +20,7 @@ import { api } from "@/lib/api/client";
 import { useApi } from "@/lib/api/use-api";
 import { useAuth } from "@/lib/auth/auth-context";
 import { CITY_LABELS, destinationOf, PARCEL_TYPE_LABELS, STATUS_LABELS } from "@/lib/labels";
+import { collectsPayment, ksh } from "@/lib/money";
 import { parcelRoute, WHOLE_NETWORK } from "@/lib/sender/tracking";
 import { driverNextStep, isOpenTask, NEXT_STATUSES, waitingFor } from "@/lib/parcel-status";
 import { cn } from "@/lib/utils";
@@ -143,9 +145,9 @@ export function DriverDashboard() {
     reload();
   };
 
-  async function handleDeliver(parcel: Parcel, pin: string) {
+  async function handleDeliver(parcel: Parcel, pin: string, cashReceived: boolean) {
     try {
-      await api(`/driver/tasks/${parcel.id}/status`, "PATCH", { status: "DELIVERED", pin });
+      await api(`/driver/tasks/${parcel.id}/status`, "PATCH", { status: "DELIVERED", pin, cashReceived });
     } finally {
       reload();
       reloadSummary();
@@ -192,6 +194,9 @@ export function DriverDashboard() {
                       For {current.recipientName}, {PARCEL_TYPE_LABELS[current.parcelType].toLowerCase()},{" "}
                       {current.weightKg} kg
                     </p>
+                    {collectsPayment(current, current.handover?.taking) && (
+                      <p className="text-[15px] font-bold">Collect {ksh(current.toCollectKes)} at the door</p>
+                    )}
                   </div>
                   <NextStepButton
                     parcel={current}
@@ -235,6 +240,8 @@ export function DriverDashboard() {
             ]}
           />
 
+          <CashToHandIn amountKes={summary.cashHeldKes} />
+
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-xl font-extrabold tracking-tight">
@@ -268,6 +275,9 @@ export function DriverDashboard() {
                       <Package size={13} aria-hidden="true" />
                       {task.trackingId}
                     </span>
+                    {collectsPayment(task, task.handover?.taking) && (
+                      <span className="font-semibold text-foreground">Collect {ksh(task.toCollectKes)}</span>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -315,6 +325,9 @@ export function DriverDashboard() {
                 />
                 <DetailField label="Weight" value={`${selected.weightKg} kg`} />
                 <DetailField label="Type" value={PARCEL_TYPE_LABELS[selected.parcelType]} />
+                {collectsPayment(selected, selected.handover?.taking) && (
+                  <DetailField label="To collect" value={ksh(selected.toCollectKes)} />
+                )}
               </DetailFieldGrid>
               <Button
                 variant="outline"
@@ -339,13 +352,15 @@ export function DriverDashboard() {
       <ScanDialog open={isScanning} onOpenChange={setIsScanning} onFound={handleFound} />
 
       {delivering && (
-        <PinScreen
+        <HandoverScreens
+          toCollectKes={delivering.toCollectKes}
+          onPaid={reload}
           trackingId={delivering.trackingId}
           recipientName={delivering.recipientName}
           recipientPhone={delivering.recipientPhone}
           action="Complete delivery"
           doneTitle="Delivered"
-          onSubmit={(pin) => handleDeliver(delivering, pin)}
+          onSubmit={(pin, cashReceived) => handleDeliver(delivering, pin, cashReceived)}
           onClose={() => setDelivering(null)}
           onProblem={() => {
             setSelectedId(delivering.id);

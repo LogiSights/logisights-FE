@@ -6,6 +6,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { AlertTriangle, CheckCircle2, CircleSlash, XCircle } from "lucide-react";
 import { LoadState } from "@/components/shared/load-state";
 import { BarList } from "@/components/shared/bar-list";
+import { Notice } from "@/components/shared/notice";
 import { Stats } from "@/components/shared/stats";
 import { buttonVariants } from "@/components/ui/button";
 import { fillTrend, groupStatuses } from "@/lib/admin/stats";
@@ -69,14 +70,15 @@ export function AdminDashboard() {
       <DispatchHero />
 
       {toApprove > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] bg-accent px-5 py-4 text-accent-foreground">
-          <span className="text-[15px] font-semibold">
-            {toApprove === 1 ? "1 new account needs" : `${toApprove} new accounts need`} your approval.
-          </span>
-          <Link href="/admin/users" className={buttonVariants()}>
-            Check accounts
-          </Link>
-        </div>
+        <Notice
+          action={
+            <Link href="/admin/users" className={buttonVariants()}>
+              Check accounts
+            </Link>
+          }
+        >
+          {toApprove === 1 ? "1 new account needs" : `${toApprove} new accounts need`} your approval.
+        </Notice>
       )}
 
       <Stats

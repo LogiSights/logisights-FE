@@ -28,7 +28,7 @@ export function MapHero({ route, children }: { route: ParcelRoute; children: Rea
         {...shown}
         isWide
         size={{ width: 390, height: 230 }}
-        padding={{ top: 270, right: 120, bottom: 230, left: 120 }}
+        padding={{ top: 370, right: 120, bottom: 230, left: 120 }}
         className="absolute inset-x-0 top-0 h-62 lg:hidden"
       />
       <DrawnRouteMap

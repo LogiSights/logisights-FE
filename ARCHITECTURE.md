@@ -99,6 +99,10 @@ The API keeps an inbox per person. `NotificationBell` checks it every 20 seconds
 
 A home delivery in another city changes drivers there. The rules for who acts next live in `lib/parcel-status.ts`, which mirrors the API: the first driver marks the parcel arrived, a driver in that city presses "I have it", and only then can it go to the door. `GET /driver/tasks` adds `handover` with the other driver's name and phone while they need to meet.
 
+## Cash on delivery
+
+`HandoverScreens` takes staff through a handover: first `CollectScreen` when the recipient owes money, then `PinScreen`. Cash is sent with the PIN, so neither is saved without the other. An M-Pesa payment is saved as soon as it arrives. `collectsPayment` in `lib/money.ts` decides which driver sees the amount. `/admin/cash` confirms cash handed in and records payouts. It never sends money.
+
 ## Towns and prices
 
 Towns are listed once, in `CITY_LABELS`. `lib/map/kenya.ts` holds a point for each and the roads between them, and finds the shortest way for the map. Prices come from `GET /public/prices`, so changing one in the API needs no change here.

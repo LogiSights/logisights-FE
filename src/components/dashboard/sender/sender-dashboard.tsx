@@ -5,6 +5,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { ArrowUpRight } from "lucide-react";
 import { HeroCard, HeroTitle, MapHero } from "@/components/look/map-hero";
+import { Notice } from "@/components/shared/notice";
 import { Stats } from "@/components/shared/stats";
 import { OptionsSelect } from "@/components/shared/options-select";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -14,17 +15,18 @@ import { LoadState } from "@/components/shared/load-state";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useApi } from "@/lib/api/use-api";
 import { describeEstimate } from "@/lib/estimate";
+import { ksh } from "@/lib/money";
 import { destinationOf, STATUS_LABELS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { isMoving, parcelHeadline, parcelRoute, trackingProgress, WHOLE_NETWORK } from "@/lib/sender/tracking";
-import type { Parcel, ParcelStatus } from "@/types/models";
+import type { Owed, Parcel, ParcelStatus } from "@/types/models";
 import { ParcelDetails } from "./parcel-details";
 import { StatusTimeline } from "./status-timeline";
 
 const REFRESH_MS = 60_000;
 const STATUS_FILTERS = { ALL: "All statuses", ...STATUS_LABELS };
 
-const isUnpaid = ({ paid, status }: Parcel) => !paid && status === "PENDING";
+const isUnpaid = ({ ready, status }: Parcel) => !ready && status === "PENDING";
 
 /** The parcel to look at first: one on the move, then one that waits for payment or a driver. */
 function toFocus(parcels: Parcel[]): Parcel | undefined {
@@ -72,6 +74,7 @@ function toStats(parcels: Parcel[]) {
 
 export function SenderDashboard() {
   const { data: parcels, error, reload } = useApi<Parcel[]>("/parcels", REFRESH_MS);
+  const { data: owed } = useApi<Owed>("/cash/owed", REFRESH_MS);
   const [statusFilter, setStatusFilter] = useState<ParcelStatus | "ALL">("ALL");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -142,6 +145,13 @@ export function SenderDashboard() {
           </MapHero>
 
           <Stats items={toStats(parcels)} />
+
+          {owed && owed.readyKes + owed.waitingKes > 0 && (
+            <Notice>
+              We owe you {ksh(owed.readyKes + owed.waitingKes)} for goods we delivered.
+              {owed.waitingKes > 0 && ` ${ksh(owed.waitingKes)} of it is still with our driver or agent.`}
+            </Notice>
+          )}
 
           <div>
             <h2 className="mb-3 text-xl font-extrabold tracking-tight">All your parcels</h2>

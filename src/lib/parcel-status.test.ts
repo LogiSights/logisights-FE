@@ -61,11 +61,11 @@ describe("driverNextStep", () => {
 
 describe("choosing a driver", () => {
   it("is possible before collection once paid, and again on arrival in another city", () => {
-    expect(canAssignDriver({ ...task("PENDING"), paid: false })).toBe(false);
-    expect(canAssignDriver({ ...task("PENDING"), paid: true })).toBe(true);
-    expect(canAssignDriver({ ...task("IN_TRANSIT"), paid: true })).toBe(false);
-    expect(canAssignDriver({ ...task("ARRIVED"), paid: true })).toBe(true);
-    expect(canAssignDriver({ ...task("ARRIVED", { handedOver: true }), paid: true })).toBe(false);
+    expect(canAssignDriver({ ...task("PENDING"), ready: false })).toBe(false);
+    expect(canAssignDriver({ ...task("PENDING"), ready: true })).toBe(true);
+    expect(canAssignDriver({ ...task("IN_TRANSIT"), ready: true })).toBe(false);
+    expect(canAssignDriver({ ...task("ARRIVED"), ready: true })).toBe(true);
+    expect(canAssignDriver({ ...task("ARRIVED", { handedOver: true }), ready: true })).toBe(false);
   });
 
   it("looks where the parcel is", () => {

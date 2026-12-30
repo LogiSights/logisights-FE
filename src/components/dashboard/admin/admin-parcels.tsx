@@ -16,6 +16,7 @@ import { useAction } from "@/hooks/use-action";
 import { api } from "@/lib/api/client";
 import { useApi } from "@/lib/api/use-api";
 import { CITY_LABELS, destinationOf, STATUS_LABELS } from "@/lib/labels";
+import { ksh, paymentLabel } from "@/lib/money";
 import { canAssignDriver, chosenDriverId, driverCity, nextStatuses } from "@/lib/parcel-status";
 import { FlaggedParcels } from "./flagged-parcels";
 import { AutoAssign } from "./auto-assign";
@@ -28,8 +29,9 @@ const PAGE_SIZE = 25;
 const STATUS_FILTERS = { ALL: "All statuses", ...STATUS_LABELS };
 const CITY_FILTERS = { ALL: "All destinations", ...CITY_LABELS };
 
-function driverLabel({ name, baseCity, available, openParcels }: AdminDriver) {
-  return `${name}, ${baseCity ? CITY_LABELS[baseCity] : "no city"}, ${available ? "online" : "offline"}, ${openParcels} open`;
+function driverLabel({ name, baseCity, available, openParcels, cashHeldKes }: AdminDriver) {
+  const cash = cashHeldKes > 0 ? `, holds ${ksh(cashHeldKes)}` : "";
+  return `${name}, ${baseCity ? CITY_LABELS[baseCity] : "no city"}, ${available ? "online" : "offline"}, ${openParcels} open${cash}`;
 }
 
 function AssignDriver({ item, onDone }: { item: AdminParcel; onDone: () => void }) {
@@ -89,13 +91,19 @@ function ChangeStatus({ item, onDone }: { item: AdminParcel; onDone: () => void 
   const { run, isBusy } = useAction();
   const [status, setStatus] = useState<ParcelStatus | null>(null);
   const [note, setNote] = useState("");
+  const [cashReceived, setCashReceived] = useState(false);
   const { parcel } = item;
+  const needsCash = status === "DELIVERED" && parcel.toCollectKes > 0;
   const needsReason = status !== null && NEEDS_REASON.includes(status);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     await run(
-      () => api(`/admin/parcels/${parcel.id}/status`, "PATCH", { status, note: note.trim() || null }),
+      () => api(`/admin/parcels/${parcel.id}/status`, "PATCH", {
+          status,
+          note: note.trim() || null,
+          cashReceived: needsCash && cashReceived,
+        }),
       `${parcel.trackingId} updated`
     );
     onDone();
@@ -113,7 +121,18 @@ function ChangeStatus({ item, onDone }: { item: AdminParcel; onDone: () => void 
       />
       <Label htmlFor="note">{needsReason ? "Reason" : "Note (optional)"}</Label>
       <Input id="note" value={note} onChange={(event) => setNote(event.target.value)} />
-      <Button type="submit" size="sm" variant="outline" disabled={isBusy || !status || (needsReason && !note.trim())}>
+      {needsCash && (
+        <div className="flex items-center gap-2 py-1">
+          <Switch id="cashReceived" checked={cashReceived} onCheckedChange={setCashReceived} />
+          <Label htmlFor="cashReceived">The recipient paid {ksh(parcel.toCollectKes)} in cash</Label>
+        </div>
+      )}
+      <Button
+        type="submit"
+        size="sm"
+        variant="outline"
+        disabled={isBusy || !status || (needsReason && !note.trim()) || (needsCash && !cashReceived)}
+      >
         Update status
       </Button>
     </form>
@@ -152,7 +171,7 @@ export function AdminParcels() {
     },
     { key: "sender", header: "Sender", accessor: (row) => row.senderName ?? "-" },
     { key: "driver", header: "Driver", accessor: (row) => [row.driverName, row.nextDriverName].filter(Boolean).join(", then ") || "-" },
-    { key: "paid", header: "Payment", accessor: ({ parcel }) => (parcel.paid ? "Paid" : "Not paid") },
+    { key: "paid", header: "Payment", accessor: ({ parcel }) => paymentLabel(parcel) },
     { key: "status", header: "Status", accessor: ({ parcel }) => <StatusBadge status={parcel.status} /> },
     {
       key: "action",
@@ -254,7 +273,7 @@ export function AdminParcels() {
           <>
             <div className="flex items-center justify-between">
               <StatusBadge status={current.parcel.status} />
-              <span className="text-sm text-muted-foreground">{current.parcel.paid ? "Paid" : "Not paid"}</span>
+              <span className="text-sm text-muted-foreground">{paymentLabel(current.parcel)}</span>
             </div>
             <DetailSection title="Shipment">
               <DetailFieldGrid>
@@ -264,7 +283,7 @@ export function AdminParcels() {
                 <DetailField label="Recipient" value={current.parcel.recipientName} />
                 <DetailField label="Recipient phone" value={current.parcel.recipientPhone} />
                 <DetailField label="Weight" value={`${current.parcel.weightKg} kg`} />
-                <DetailField label="Cost" value={`Ksh ${current.parcel.costKes.toLocaleString()}`} />
+                <DetailField label="Cost" value={ksh(current.parcel.costKes)} />
                 <DetailField
                   label="Booked"
                   value={format(new Date(current.parcel.createdAt), "d MMM yyyy, HH:mm")}
